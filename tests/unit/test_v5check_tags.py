@@ -55,6 +55,10 @@ class VersionShapeTests(unittest.TestCase):
 
     def test_a_six_passes_the_default_check(self):
         self.assertIsNone(v5check.version_problem("6.0.0-alpha.3"))
+        # The charter's intermediate: a dev build sorts below the number it follows.
+        self.assertIsNone(v5check.version_problem("6.0.0-alpha.1.dev.1"))
+        self.assertLess(v5check.version_key("6.0.0-alpha.1.dev.1"),
+                        v5check.version_key("6.0.0-alpha.1"))
 
     def test_a_six_is_refused_at_a_release(self):
         problem = v5check.version_problem("6.0.0-alpha.3", release=True)

@@ -18,7 +18,14 @@ from pathlib import Path
 
 from _common import BIN_EXT, ROOT, TrackedSetRefused, read_tsv_rows, tracked_files_or_refuse
 
-SEMVER = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:-(?P<pre>alpha|beta|rc)\.(?P<n>\d+))?$")
+# The charter's ladder: alpha.N, beta.N, rc.N, x.y.z - and the intermediate a
+# dev build carries, "<stage>.<next>.dev.<N>", which sorts below the number it
+# follows (charter 5.1). release_versions() already treated ".dev." as a build
+# and not a release; this is the same rule in the shape.
+SEMVER = re.compile(
+    r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
+    r"(?:-(?P<pre>alpha|beta|rc)\.(?P<n>\d+)(?:\.dev\.(?P<dev>\d+))?)?$"
+)
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 # Public repository baseline starts at beta+ (ADR-0058): no pre-charter or
@@ -113,10 +120,11 @@ def version_key(version: str) -> tuple[int, ...]:
     """A sortable key for a release version; dev builds never reach this gate."""
     m = SEMVER.match(version)
     if not m:
-        return (0, 0, 0, 0, 0)
+        return (0, 0, 0, 0, 0, 0)
     stage = {"alpha": 0, "beta": 1, "rc": 2, None: 3}[m.group("pre")]
+    # A dev build sorts below the number it follows: alpha.1.dev.1 < alpha.1.
     return (int(m.group("major")), int(m.group("minor")), int(m.group("patch")),
-            stage, int(m.group("n") or 0))
+            stage, int(m.group("n") or 0), 0 if m.group("dev") else 1)
 
 
 def requires_manifest_signature(version: str) -> bool:

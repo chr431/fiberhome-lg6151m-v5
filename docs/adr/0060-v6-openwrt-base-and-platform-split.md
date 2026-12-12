@@ -7,6 +7,11 @@ Status: **accepted 2026-12-11** (following empirical live-device audit on `5.0.0
 > on `release/5.0` alone; and after the freeze there is zero automatic flow
 > between the two refs.
 
+Amended 2026-12-13: the version flip this ADR scheduled has happened. The root
+`VERSION` names `6.0.0-alpha.1.dev.1` and `main` builds V6 only; a `5.x` image
+comes from `release/5.0`, and `openwrt/scripts/v6_build_fast.sh` reads the root
+file, so an image's `version=` and `lg6151m-upgrade status` cannot disagree.
+
 ## Context
 
 [ADR-0024](../archive/adr/0024-openwrt-package-source.md) chose to keep V5's hand-assembled

@@ -2,7 +2,7 @@
 """Refuse a second copy of an overlay source, a registry row with no source, and
 a kernel patch the series map does not account for.
 
-Four rules:
+Five rules:
 
 1. Every tracked file under `openwrt/target/` is either the registry
    (`overlay.tsv`) or a file a registry row names as its `file:` source. A
@@ -21,6 +21,9 @@ Four rules:
 4. No file under `openwrt/` is byte-identical to another file there or to an
    authority patch: a second copy of a source is the shape a stale duplicate
    takes, and a digest is how it is caught.
+5. The tree carries exactly one `VERSION` file, at the root: the build reads it
+   for the image's version (ADR-0060 D11), so a second one is a version that
+   will drift.
 
 Owner: `openwrt/target/overlay.tsv` owns the overlay rows and
 `openwrt/kernel/series.map` owns the series; this tool owns the refusal. It
@@ -233,6 +236,24 @@ def check_series(root: Path, errors: list[str]) -> int:
     return len(rows)
 
 
+def check_version(root: Path, errors: list[str]) -> int:
+    """Rule 5: exactly one VERSION file, and it is the root one.
+
+    A second VERSION is how a tree starts reporting two versions: the build reads
+    the root file (ADR-0060 D11), so anything else named VERSION is a copy that
+    will drift.
+    """
+    files = tracked_files(root)
+    if files:
+        named = [name for name in files if name.rsplit("/", 1)[-1] == "VERSION"]
+    else:
+        named = sorted(p.relative_to(root).as_posix() for p in root.rglob("VERSION") if p.is_file())
+    if named != ["VERSION"]:
+        errors.append("VERSION: the tree must carry exactly one VERSION file at the root;"
+                      " found %s" % (", ".join(named) or "none"))
+    return len(named)
+
+
 def check_duplicates(root: Path, errors: list[str]) -> None:
     """Rule 4: no file under openwrt/ is a byte-identical second copy."""
     authorities: dict[str, str] = {}
@@ -262,13 +283,14 @@ def check(root: Path) -> int:
     files = check_target(root, named, errors)
     series = check_series(root, errors)
     check_duplicates(root, errors)
+    check_version(root, errors)
     if errors:
         for error in errors:
             print("ERROR v6_single_source_check: " + error)
         print("v6_single_source_check: FAIL (%d errors)" % len(errors))
         return 1
     print("v6_single_source_check: OK (%d rows, %d files under openwrt/target,"
-          " %d series row(s))" % (rows, len(files), series))
+          " %d series row(s), one VERSION)" % (rows, len(files), series))
     return 0
 
 

@@ -35,7 +35,11 @@ CCACHE_DIR="${CCACHE_DIR:-$OWRT_DIR/../ccache}"
 export CCACHE_DIR
 STAGE_DIR="${STAGE_DIR:-$REPO_ROOT/_local/work/v6-stage}"
 MTK_DIR="${MTK_DIR:-$REPO_ROOT/_local/mtk}"
-LG_V6_VERSION="${LG_V6_VERSION:-6.0.0-alpha.1}"
+# The image names the version the repository is at: the root VERSION file is the
+# one place it is written (ADR-0060, D11), and LG_V6_VERSION is only an override
+# for a rehearsal.
+LG_V6_VERSION="${LG_V6_VERSION:-$(cat "$REPO_ROOT/VERSION" 2>/dev/null || true)}"
+[ -n "$LG_V6_VERSION" ] || { echo "error: no $REPO_ROOT/VERSION and no LG_V6_VERSION" >&2; exit 1; }
 SIGN_KEY="${SIGN_KEY:-$REPO_ROOT/_local/keys/v5-update/update.key}"
 PUB_KEY="${PUB_KEY:-$REPO_ROOT/openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub}"
 USIGN_BIN="${USIGN_BIN:-$OWRT_DIR/staging_dir/host/bin/usign}"
