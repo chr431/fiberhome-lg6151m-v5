@@ -23,10 +23,10 @@ and more than five tests for a tools/check linter (R4).
 
 A finding is refused unless its line carries a marker with its reason:
 
-  # v5t: text-ok <why this file is the interface and not the spelling>
-  # v5t: invariant <why this absence must hold forever>
-  # v5t: clock-ok <why the loop may wait this long>
-  # v5t: evidence-ok <why this write is the point>  (or a V5_TEST_EVIDENCE gate)
+  # lgt: text-ok <why this file is the interface and not the spelling>
+  # lgt: invariant <why this absence must hold forever>
+  # lgt: clock-ok <why the loop may wait this long>
+  # lgt: evidence-ok <why this write is the point>  (or a LG_TEST_EVIDENCE gate)
 
 `--audit` adds the per-module audit table, which is the audit the
 discipline asks for at every release; `--report` does not fail. In the gate
@@ -66,7 +66,7 @@ IN_DOCS = re.compile(r"(?:^|/)docs/")
 
 def marker(line: str) -> str:
     """The marker a source line carries, or ""."""
-    found = re.search(r"#\s*v5t:\s*(%s)\b" % "|".join(MARKERS), line)
+    found = re.search(r"#\s*lgt:\s*(%s)\b" % "|".join(MARKERS), line)
     return found.group(1) if found else ""
 
 
@@ -279,12 +279,12 @@ class Module:
         return bool(names_in(node) & self.scans)
 
     def gated(self, node: ast.AST) -> bool:
-        """Inside an `if` that names V5_TEST_EVIDENCE: the write is the point."""
+        """Inside an `if` that names LG_TEST_EVIDENCE: the write is the point."""
         seen = set()
         while node in self.parents and id(node) not in seen:
             seen.add(id(node))
             node = self.parents[node]
-            if isinstance(node, ast.If) and "V5_TEST_EVIDENCE" in ast.unparse(node.test):
+            if isinstance(node, ast.If) and "LG_TEST_EVIDENCE" in ast.unparse(node.test):
                 return True
         return False
 

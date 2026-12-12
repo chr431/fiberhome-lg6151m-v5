@@ -19,7 +19,7 @@ make check
 ```
 
 Notes:
-- On Windows with WSL2, `python3 tools/test/v5t.py` mirrors the working tree
+- On Windows with WSL2, `python3 tools/test/lgt.py` mirrors the working tree
   into a Linux filesystem cache before running tests so POSIX permissions,
   symlinks, and Unix sockets work cleanly and quickly.
 - `compile_check.py` accepts Lua 5.4 headers either from system `liblua5.4-dev`

@@ -70,7 +70,7 @@ def scenarios(bin_dir: pathlib.Path, tier: str, only=()) -> dict:
     if not report.is_file():
         raise RuntimeError("the %s scenarios left no report:\n%s%s"
                            % (tier, done.stdout[-2000:], done.stderr[-4000:]))
-    evidence = os.environ.get("V5_TEST_EVIDENCE")
+    evidence = os.environ.get("LG_TEST_EVIDENCE")
     if evidence:  # asked for, and only then: the report is kept beside the run's evidence
         pathlib.Path(evidence).mkdir(parents=True, exist_ok=True)
         shutil.copyfile(report, pathlib.Path(evidence) / ("p2-scenarios-%s.json" % tier))

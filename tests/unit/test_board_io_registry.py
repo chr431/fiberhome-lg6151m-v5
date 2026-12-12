@@ -337,8 +337,8 @@ class CaseRegisterTest(unittest.TestCase):
         self.assertEqual(shell_default(script, "ADDR"), address)
 
         defaults = read(ROOT / "openwrt/feed/lg6151m-base-files/files/etc/uci-defaults/10-lg6151m-defaults")
-        self.assertIn(f"set firewall.zone_usb.name='{stated_zone}'", defaults)  # v5t: text-ok UCI zone name stanza is the firewall interface
-        self.assertIn(f"add_list firewall.zone_usb.device='{interface}'", defaults)  # v5t: text-ok UCI device binding stanza is the interface
+        self.assertIn(f"set firewall.zone_usb.name='{stated_zone}'", defaults)  # lgt: text-ok UCI zone name stanza is the firewall interface
+        self.assertIn(f"add_list firewall.zone_usb.device='{interface}'", defaults)  # lgt: text-ok UCI device binding stanza is the interface
 
     def test_the_reset_hole_is_still_the_key_the_register_names(self):
         """The DT's gpio-keys node, parsed: pad 110, active low, KEY_RESTART.
@@ -421,7 +421,7 @@ class CaseRegisterTest(unittest.TestCase):
         self.assertIsNotNone(stated, "the register no longer states the PMIC register")
         driver = read(ROOT / "src/lg6151m-pmic/mt6361-pwrkey.c")
         self.assertEqual(c_int(driver, "MT6361_REG_PWRKEY_STAT"), int(stated.group(1), 16))
-        self.assertNotIn("spmi_ext_register_writel", driver,  # v5t: invariant ADR-0044: the PMIC's mode and time registers are the preloader's; a write could move the 8 s hard cut, so the key driver reads and never writes
+        self.assertNotIn("spmi_ext_register_writel", driver,  # lgt: invariant ADR-0044: the PMIC's mode and time registers are the preloader's; a write could move the 8 s hard cut, so the key driver reads and never writes
                          "the key driver must stay read-only: the mode registers are the PMIC's")
 
     def test_the_power_lamp_is_still_driven_by_nobody(self):

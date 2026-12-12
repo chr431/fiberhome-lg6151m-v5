@@ -12,7 +12,7 @@ name: check
 #   contracts  the real-time contracts, their own required job, one rerun
 # The path filters shorten a pull request's wait; `main` is judged whole.
 # The `nightly` tier (all 5 modules require `_local/` or cross-build inputs
-# absent on hosted runners) runs on-demand on a local workstation (`v5t.py
+# absent on hosted runners) runs on-demand on a local workstation (`lgt.py
 # nightly`), not on a GitHub Actions cron schedule.
 #
 # CI judges no wall time (the Lead's decision, 2026-12-01). A budget is the
@@ -21,7 +21,7 @@ name: check
 # not measure the work - the same tests take different times on runners of
 # different configurations; and the remote runner works beside the developer,
 # in parallel, so its slowness costs no development time. Every job therefore
-# runs with V5_BUDGET=report: wall times are printed, a module over its
+# runs with LG_BUDGET=report: wall times are printed, a module over its
 # budget is a WARN line, and only a failed test is red. A real-time contract
 # is not a budget - it is a claim about the product - and keeps its guard band below.
 on:
@@ -38,7 +38,7 @@ permissions:
   contents: read
 
 env:
-  V5_BUDGET: report
+  LG_BUDGET: report
 
 jobs:
   changes:
@@ -56,7 +56,7 @@ jobs:
           BASE: ${{ github.base_ref }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
-            verdict=$(python3 tools/test/v5t.py classify --base "origin/$BASE")
+            verdict=$(python3 tools/test/lgt.py classify --base "origin/$BASE")
           else
             verdict="docs_only=false"
           fi
@@ -101,7 +101,7 @@ jobs:
           fi
       - name: Document gates, then the modules that join a document to the tree
         run: |
-          make docindex doccheck archive_freeze linkcheck refcheck checklist capcheck v5check toollint leak
+          make docindex doccheck archive_freeze linkcheck refcheck checklist capcheck repocheck toollint leak
           python3 tools/check/unit_run.py --scope docs
 
   check:
@@ -147,7 +147,7 @@ jobs:
             echo "::warning title=Private-term scan skipped::This pull request comes from a fork, so the repository secret LEAK_TERMS is not available; only the generic and public-structure rules were scanned and private terms were not. A maintainer runs the full scan locally with 'make leak' and _local/leak_terms.txt before merging - CONTRIBUTING.md, Pull requests from forks."
           fi
       - name: Run checks
-        # Wall times are printed, never judged (V5_BUDGET=report, set for
+        # Wall times are printed, never judged (LG_BUDGET=report, set for
         # the workflow): the runner's speed is not a finding about the tree.
         run: make check
 
@@ -160,8 +160,8 @@ jobs:
       # times its number here, and says what it measured; the nightly run and
       # the boot audit judge the number itself (docs/reference/test-discipline.md).
       # That is the product's time, not the run's: the run's budget is reported
-      # (V5_BUDGET), and only a failed contract is red.
-      V5_CONTRACT_BAND: '3'
+      # (LG_BUDGET), and only a failed contract is red.
+      LG_CONTRACT_BAND: '3'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -170,4 +170,4 @@ jobs:
       - name: Install a host C compiler's headers
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libssl-dev
       - name: Run the real-time contracts (one rerun, reported as FLAKY)
-        run: python3 tools/test/v5t.py contracts
+        run: python3 tools/test/lgt.py contracts

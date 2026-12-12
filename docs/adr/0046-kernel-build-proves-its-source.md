@@ -151,7 +151,7 @@ A tree under git would also change kbuild's own version string.
 ## Alternatives
 
 - **The kernel tree in this repository.** Invariant 6 forbids source trees in
-  git. About 80,000 files would enter every lint, the `v5t` mirror and each
+  git. About 80,000 files would enter every lint, the `lgt` mirror and each
   CI checkout, and a Windows checkout could rewrite line endings in a tree
   that has to build byte-identically.
 - **The kernel tree in its own git repository.** The step that was to

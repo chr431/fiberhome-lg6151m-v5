@@ -233,7 +233,7 @@ single-slot two-phase initramfs rewriting to direct inactive-slot A/B updates:
 
 ## 5. Ordered PR and verification roadmap
 
-Each PR has one concern, host tests first (`python3 tools/test/v5t.py` +
+Each PR has one concern, host tests first (`python3 tools/test/lgt.py` +
 `make check`), and incremental device proof:
 
 | Order | Branch / PR | Scope | Device proof |

@@ -381,13 +381,13 @@ class WslDistroTest(unittest.TestCase):
 
     def test_the_first_registered_distribution_wins(self):
         fake = types.SimpleNamespace(stdout="Ubuntu-24.04\n", returncode=0)
-        with mock.patch.dict(os.environ, {"V5_WSL_DISTRO": ""}), mock.patch.object(
+        with mock.patch.dict(os.environ, {"LG_WSL_DISTRO": ""}), mock.patch.object(
             deploy.subprocess, "run", return_value=fake
         ):
             self.assertEqual(deploy.wsl_distro(), "Ubuntu-24.04")
 
     def test_the_literal_is_the_last_resort_when_wsl_cannot_be_asked(self):
-        with mock.patch.dict(os.environ, {"V5_WSL_DISTRO": ""}), mock.patch.object(
+        with mock.patch.dict(os.environ, {"LG_WSL_DISTRO": ""}), mock.patch.object(
             deploy.subprocess, "run", side_effect=OSError("no wsl.exe")
         ):
             self.assertEqual(deploy.wsl_distro(), deploy.WSL_FALLBACK)

@@ -7,7 +7,7 @@ Thank you for contributing to `fiberhome-lg6151m-firmware`.
 - Read [AGENTS.md](AGENTS.md) and [docs/charter.md](docs/charter.md) before opening a pull request.
 - Work on short-lived branches (`feat/`, `fix/`, `docs/`, `chore/`, `release/`) with one concern per pull request; direct commits to `main` are not accepted.
 - Feature pull requests target `main`. A fix for V5 targets `release/5.0`: that line is frozen and accepts only the three classes in [SECURITY.md](SECURITY.md), under the policy in `docs/reference/v5-maintenance.md` on branch `release/5.0`.
-- Run `make check` locally (Linux or WSL2 Ubuntu 24.04) before pushing. Every pull request must pass all CI gates (`doccheck`, `linkcheck`, `v5check`, `leak_check`, `keycheck`, `cvecheck`, `unit`, and `contracts` where applicable).
+- Run `make check` locally (Linux or WSL2 Ubuntu 24.04) before pushing. Every pull request must pass all CI gates (`doccheck`, `linkcheck`, `repocheck`, `leak_check`, `keycheck`, `cvecheck`, `unit`, and `contracts` where applicable).
 - Architecture, partition, update, or security changes require an ADR under `docs/adr/` first.
 
 ## Prohibited content

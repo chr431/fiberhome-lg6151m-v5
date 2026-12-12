@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build and run the v5modemd policy test: the supervised-redial decision.
-# Usage: tests/unit/c/run_v5modemd_tests.sh [cc]
+# Usage: tests/unit/c/run_lg6151m_modemd_tests.sh [cc]
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)

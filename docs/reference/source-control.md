@@ -34,7 +34,7 @@ SC-2 denominator is AP-side executable/library bytes, not the whole image. Modem
 ## 4. Inventory rules
 
 - `docs/reference/binary-inventory.tsv` is the current inventory.
-- CI/`v5check` must fail if a tracked binary is unclassified, if a B1/B2 row lacks source/quarantine, or if a vendor `.ko`/`.so` is added to the repo.
+- CI/`repocheck` must fail if a tracked binary is unclassified, if a B1/B2 row lacks source/quarantine, or if a vendor `.ko`/`.so` is added to the repo.
 - `firmware.lock` holds hashes only; no firmware binaries.
 - `VERSIONS.tsv` holds release/deploy artifacts only; no source rows.
 

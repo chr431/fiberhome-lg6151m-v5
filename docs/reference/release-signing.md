@@ -7,7 +7,7 @@
 > the key lifecycle.
 
 **Rollout status (2026-12-08).** The tooling is implemented: `release.py`
-signs `manifest.json`, `v5check --release` requires the signature for beta and
+signs `manifest.json`, `repocheck --release` requires the signature for beta and
 later, and `verify_release.py` is the user verifier. The `release_ed25519` key
 was generated on 2026-12-08 (`v5-release-2026`,
 `SHA256:gRt7QTx5eg44qE/shuJtma5Q8fgyC4bmGw+eyLV3ZBk`); its public half is in
@@ -337,7 +337,7 @@ Recorded at the 2026-12-08 ceremony: `v5-release-2026`,
 2. Generate `release_ed25519`; add it to the signers file; record the
    fingerprint.
 3. Change `release.py`'s default `--signing-key` to the release key; add the
-   manifest signature; add the `v5check --release` check.
+   manifest signature; add the `repocheck --release` check.
 4. Re-cut `5.0.0-beta.1` with the new key. Do not re-sign the alpha tags.
 5. Remove the baked login keys from the release rootfs before the first
    public image.

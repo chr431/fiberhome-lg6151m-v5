@@ -9,12 +9,12 @@ LEAK_ARGS ?=
 # public clone can still run `make check`.
 LEAK_REQUIRE_TERMS ?=
 
-.PHONY: check check-fast gates-loop gates-gate docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck linkcheck toollint v5check keycheck keycheck-strict cvecheck cve-refresh leak checklist hygiene sbom release-check unit unit-loop contracts testlint test doctor report checklist-views drill deploy v6-prepare v6-build v6-audit
+.PHONY: check check-fast gates-loop gates-gate docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck linkcheck toollint repocheck keycheck keycheck-strict cvecheck cve-refresh leak checklist hygiene sbom release-check unit unit-loop contracts testlint test doctor report checklist-views drill deploy v6-prepare v6-build v6-audit
 
 # The tiers are owned by docs/reference/test-discipline.md (ADR-0045). The
 # loop gates are cheap and run on every iteration; the gate's two scans read
 # the whole tree and the history, and run before a merge and in CI.
-GATES_LOOP = docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck toollint v5check keycheck cvecheck checklist testlint hygiene
+GATES_LOOP = docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck toollint repocheck keycheck cvecheck checklist testlint hygiene
 GATES_GATE = linkcheck leak
 
 # The gate: CI runs this, and a change is done when it is green.
@@ -24,11 +24,11 @@ gates-loop: $(GATES_LOOP)
 
 gates-gate: $(GATES_GATE)
 
-# The loop, from any shell: v5t finds the proving venue by itself (a tree on
+# The loop, from any shell: lgt finds the proving venue by itself (a tree on
 # a 9p mount is mirrored to a Linux filesystem first) and judges the loop
 # tier against its budget. `make check-fast` is the old name of the same run.
 test check-fast:
-	$(PYTHON) tools/test/v5t.py loop
+	$(PYTHON) tools/test/lgt.py loop
 
 docindex:
 	$(PYTHON) tools/check/docindex.py --check
@@ -65,8 +65,8 @@ linkcheck:
 toollint:
 	$(PYTHON) tools/check/toollint.py --strict
 
-v5check:
-	$(PYTHON) tools/check/v5check.py
+repocheck:
+	$(PYTHON) tools/check/repocheck.py
 
 # ADR-0037: the baked public keys parse, no private key material is tracked,
 # and the custody page still names every asset. With _local/keys present it
@@ -106,10 +106,10 @@ unit:
 
 # The real-time contracts, a job of their own: real daemons, real seconds.
 contracts:
-	$(PYTHON) tools/test/v5t.py contracts
+	$(PYTHON) tools/test/lgt.py contracts
 
 # The discipline's mechanical checks (R1 R2 R3 R7, and the linters' test cap).
-# A finding is fixed, deleted, or carries a `# v5t:` marker with its reason.
+# A finding is fixed, deleted, or carries a `# lgt:` marker with its reason.
 testlint:
 	$(PYTHON) tools/check/testlint.py
 
@@ -135,10 +135,10 @@ v6_security_check:
 	$(PYTHON) tools/check/v6_security_check.py
 
 report:
-	$(PYTHON) tools/test/v5t.py report
+	$(PYTHON) tools/test/lgt.py report
 
 doctor:
-	$(PYTHON) tools/test/v5t.py doctor
+	$(PYTHON) tools/test/lgt.py doctor
 
 checklist:
 	$(PYTHON) tools/checklist/checklist.py check
@@ -154,7 +154,7 @@ sbom:
 	$(PYTHON) tools/build/sbom.py
 
 release-check:
-	$(PYTHON) tools/check/v5check.py --release
+	$(PYTHON) tools/check/repocheck.py --release
 
 # The whole flash loop as one command: pre-state, stage, lk_flash's trap, boot,
 # acceptance, evidence file. It holds the device lock, so do not run two.

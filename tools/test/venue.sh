@@ -3,7 +3,7 @@
 #
 # The venue is CI's: Ubuntu 24.04, Python 3.12, the tools the gates and the
 # suites name. Run it once inside WSL (`wsl -d Ubuntu-24.04 -- bash
-# tools/test/venue.sh`) or on any Linux box; `v5t doctor` says what is still
+# tools/test/venue.sh`) or on any Linux box; `lgt doctor` says what is still
 # missing afterwards. It installs packages and nothing else: no device, no
 # key, no network beyond the package manager.
 set -eu
@@ -51,4 +51,4 @@ print("venue: python %s (pinned %s) %s" % (have, want, "ok" if have == want else
 sys.exit(0 if have == want else 1)
 EOF
 
-echo "venue: ready - python3 tools/test/v5t.py doctor says what it proves"
+echo "venue: ready - python3 tools/test/lgt.py doctor says what it proves"

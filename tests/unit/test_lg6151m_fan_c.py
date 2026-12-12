@@ -4,7 +4,7 @@ Runs tests/unit/c/run_fan_tests.sh and requires zero failures. The C test
 holds the ladder - when each level is entered and left, what no reading
 means, what silent moves, which duties exist and that none reaches the fan's
 stall - so the device only has to be trusted with the duty and the tach. The
-daemon itself is test_v5fan_stage's.
+daemon itself is test_lg6151m_fan_stage's.
 """
 import unittest
 

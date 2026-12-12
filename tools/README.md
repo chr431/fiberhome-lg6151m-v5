@@ -17,10 +17,10 @@
 
 | Directory | Purpose |
 |---|---|
-| `check/` | `docindex`, `doccheck`, `linkcheck`, `toollint`, `v5check`, `leak_check`, `hygiene`, etc. |
+| `check/` | `docindex`, `doccheck`, `linkcheck`, `toollint`, `repocheck`, `leak_check`, `hygiene`, etc. |
 | `build/` | build, package, sign, SBOM, release |
 | `devkit/` | lab device deploy, serial recovery, round-trip, and soak utilities |
-| `test/` | test runner front door (`v5t.py`), venue setup, service probing |
+| `test/` | test runner front door (`lgt.py`), venue setup, service probing |
 | `checklist/` | capability checklist validation and view generation |
 | `experimental/` | time-boxed experiments (`issue=` + `expiry=`, `<= 60` days) |
 | `archive/` | historical tools, read-only |

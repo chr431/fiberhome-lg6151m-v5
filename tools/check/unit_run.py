@@ -22,13 +22,13 @@ Two rules the runner keeps honest:
   with no such need is a coverage hole and fails the run (audit W2).
 * A module over its `budget_s` is red - on the workstation, where the budget
   is the developer's own iteration time. `--budget report`, or the run's
-  `V5_BUDGET=report`, only says so: CI judges no wall time (ADR-0045, amended
+  `LG_BUDGET=report`, only says so: CI judges no wall time (ADR-0045, amended
   2026-12-01), a hosted runner's speed being neither ours nor a measure of
-  the work. A tier's own budget is `v5t`'s to judge: it is the wall of the
+  the work. A tier's own budget is `lgt`'s to judge: it is the wall of the
   whole command, gates included.
 
 Every wall time is recorded in `out/test-times.json`, so a budget is set from
-a measurement and `v5t report` reads one place. A module may print
+a measurement and `lgt report` reads one place. A module may print
 `MEASURE <what> <value>` lines, and the summary repeats them: that is how the
 contracts tier's measurements reach the log.
 
@@ -61,16 +61,16 @@ class BudgetModeError(ValueError):
 
 
 def budget_mode(given: str | None) -> str:
-    """`--budget` wins, then the run's `V5_BUDGET`, then `enforce`.
+    """`--budget` wins, then the run's `LG_BUDGET`, then `enforce`.
 
-    CI sets `V5_BUDGET=report` for every job: a hosted runner's speed is not
+    CI sets `LG_BUDGET=report` for every job: a hosted runner's speed is not
     ours, and its wall times do not measure the work (ADR-0045, amended
     2026-12-01). The workstation keeps `enforce`.
     """
-    mode = (given or os.environ.get("V5_BUDGET") or "enforce").strip()
+    mode = (given or os.environ.get("LG_BUDGET") or "enforce").strip()
     if mode not in MODES:
         raise BudgetModeError("the budget mode must be enforce or report, not %r "
-                              "(--budget, or V5_BUDGET)" % mode)
+                              "(--budget, or LG_BUDGET)" % mode)
     return mode
 
 RAN = re.compile(r"^Ran (\d+) tests? in ([0-9.]+)s", re.M)
@@ -234,14 +234,14 @@ def main() -> int:
                     help="seconds per module (default: the module's budget x 6, else 600)")
     ap.add_argument("--budget", choices=MODES, default=None,
                     help="a module over its budget is red (enforce) or only reported; "
-                         "default: the run's V5_BUDGET, else enforce")
+                         "default: the run's LG_BUDGET, else enforce")
     ap.add_argument("--scope", default="",
                     help="only the modules whose ledger scope names this (CI's docs job: docs)")
     ap.add_argument("--rerun-failed", type=int, default=0,
                     help="rerun a failed module this many times; a pass on a rerun is a "
                          "FLAKY line, never a quiet one (the contracts job uses 1)")
     args = ap.parse_args()
-    # CI judges no wall time: its jobs set V5_BUDGET=report (ADR-0045, amended
+    # CI judges no wall time: its jobs set LG_BUDGET=report (ADR-0045, amended
     # 2026-12-01). The workstation keeps enforce, where the budget is the
     # developer's own iteration time.
     try:

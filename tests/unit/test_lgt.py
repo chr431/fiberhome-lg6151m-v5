@@ -1,6 +1,6 @@
-"""v5t and the runner: the refusals the test discipline stands on.
+"""lgt and the runner: the refusals the test discipline stands on.
 
-`v5t` is the front door and `unit_run.py` the engine (ADR-0045). A tool's
+`lgt` is the front door and `unit_run.py` the engine (ADR-0045). A tool's
 host test proves its refusal path, and these are the four that must never
 give way: a module without a tier is refused, a skip needs a need the venue
 does not meet, a module over its budget is red on the workstation and only
@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "tools" / "check"))
 sys.path.insert(0, str(ROOT / "tools" / "test"))
 
 import unit_run  # noqa: E402
-import v5t  # noqa: E402
+import lgt  # noqa: E402
 
 LEDGER = "module\ttier\tneeds\tbudget_s\tscope\tnote\n"
 GOOD = "import unittest\n\n\nclass A(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(True)\n"
@@ -48,7 +48,7 @@ def write(path: pathlib.Path, text: str) -> None:
 
 
 def venue(case: unittest.TestCase, rows: list[str], modules: dict[str, str]) -> pathlib.Path:
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-"))
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="lgt-"))
     case.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
     write(tmp / "tests" / "__init__.py", "")
     write(tmp / "tests" / "unit" / "__init__.py", "")
@@ -64,8 +64,8 @@ def ledger(tmp: pathlib.Path, rows: list[str]) -> None:
 
 def run(args: list[str], root: pathlib.Path, **env: str) -> subprocess.CompletedProcess:
     """The runner in a venue, with this shell's budget mode dropped unless a
-    test names one: a CI job's V5_BUDGET must not decide a venue test."""
-    full = {k: v for k, v in os.environ.items() if k != "V5_BUDGET"}
+    test names one: a CI job's LG_BUDGET must not decide a venue test."""
+    full = {k: v for k, v in os.environ.items() if k != "LG_BUDGET"}
     full.update(env)
     return subprocess.run([sys.executable, str(RUNNER), "--root", str(root), *args],
                           capture_output=True, text=True, timeout=120, encoding="utf-8",
@@ -116,21 +116,21 @@ class RunnerTests(unittest.TestCase):
 
     def test_ci_reports_a_budget_and_never_judges_it(self):
         """CI judges no wall time (ADR-0045, amended 2026-12-01): with the
-        run's V5_BUDGET=report a module over its budget is said and not red,
+        run's LG_BUDGET=report a module over its budget is said and not red,
         its budget is no longer its deadline, the flag still wins over the
         variable, the workstation keeps enforce, and a word that is neither
         mode is refused."""
         tmp = venue(self, ["test_tiny\tloop\t-\t" + TINY + "\t-\t-"], {"test_tiny": GOOD})
-        out = run([], tmp, V5_BUDGET="report")
+        out = run([], tmp, LG_BUDGET="report")
         self.assertEqual(out.returncode, 0, out.stdout)
         self.assertIn("budgets are reported here, not judged", out.stdout)
         self.assertIn("OVER BUDGET (0.001s)", out.stdout)      # measured, and said
         self.assertIn("WARN test_tiny: ", out.stdout)
         self.assertNotIn("- OVER BUDGET", out.stdout)
         self.assertEqual(run([], tmp).returncode, 1)           # no variable: enforce
-        self.assertEqual(run([], tmp, V5_BUDGET="enforce").returncode, 1)
-        self.assertEqual(run(["--budget", "enforce"], tmp, V5_BUDGET="report").returncode, 1)
-        out = run([], tmp, V5_BUDGET="widen")
+        self.assertEqual(run([], tmp, LG_BUDGET="enforce").returncode, 1)
+        self.assertEqual(run(["--budget", "enforce"], tmp, LG_BUDGET="report").returncode, 1)
+        out = run([], tmp, LG_BUDGET="widen")
         self.assertEqual(out.returncode, 2, out.stdout + out.stderr)
         self.assertIn("enforce or report", out.stderr)
         # a budget that is only reported is not the module's deadline either
@@ -138,21 +138,21 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(unit_run.module_timeout(0.0, 0.5, reported=True), 600.0)
         self.assertEqual(unit_run.module_timeout(0.0, 200.0, reported=True), 1200.0)
         # the mode itself: the flag, then the variable, then enforce. The shell's
-        # own V5_BUDGET - CI runs this module with it set - decides nothing here.
-        with unittest.mock.patch.dict(os.environ, {"V5_BUDGET": "report"}):
+        # own LG_BUDGET - CI runs this module with it set - decides nothing here.
+        with unittest.mock.patch.dict(os.environ, {"LG_BUDGET": "report"}):
             self.assertEqual(unit_run.budget_mode(None), "report")
-            self.assertEqual(v5t.budget_mode("enforce"), "enforce")
+            self.assertEqual(lgt.budget_mode("enforce"), "enforce")
         with unittest.mock.patch.dict(os.environ):
-            os.environ.pop("V5_BUDGET", None)
-            self.assertEqual(v5t.budget_mode(None), "enforce")
+            os.environ.pop("LG_BUDGET", None)
+            self.assertEqual(lgt.budget_mode(None), "enforce")
             self.assertEqual(unit_run.budget_mode("report"), "report")
         with self.assertRaisesRegex(ValueError, "enforce or report"):
-            v5t.budget_mode("widen")
+            lgt.budget_mode("widen")
 
 
 class MirrorTests(unittest.TestCase):
     def test_the_mirror_takes_its_modes_from_git_and_never_writes_the_source(self):
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-mirror-"))
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="lgt-mirror-"))
         self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
         src, dst = tmp / "src", tmp / "mirror"
         src.mkdir()
@@ -162,8 +162,8 @@ class MirrorTests(unittest.TestCase):
                                            encoding="utf-8").strip()
 
         git("init", "-q")
-        git("config", "user.email", "v5t@test")
-        git("config", "user.name", "v5t")
+        git("config", "user.email", "lgt@test")
+        git("config", "user.name", "lgt")
         git("config", "core.autocrlf", "false")
         write(src / "run.sh", "#!/bin/sh\necho ran\n")
         write(src / "plain.txt", "plain\n")
@@ -175,7 +175,7 @@ class MirrorTests(unittest.TestCase):
         (src / "plain.txt").chmod(0o777)
         (src / "run.sh").chmod(0o644)
 
-        stats = v5t.sync(src, dst)
+        stats = lgt.sync(src, dst)
         self.assertTrue(stats["fresh"] and stats["files"] == 2, stats)
         self.assertEqual((dst / "run.sh").stat().st_mode & 0o777, 0o755)
         self.assertEqual((dst / "plain.txt").stat().st_mode & 0o777, 0o644)
@@ -183,7 +183,7 @@ class MirrorTests(unittest.TestCase):
         git("rm", "-q", "-f", "plain.txt")
         git("commit", "-q", "-m", "one file")
         write(src / "run.sh", "#!/bin/sh\necho changed\n")
-        v5t.sync(src, dst)
+        lgt.sync(src, dst)
         self.assertFalse((dst / "plain.txt").exists(), "a file the tree dropped stayed")
         self.assertIn("changed", (dst / "run.sh").read_text(encoding="utf-8"))
         self.assertEqual(subprocess.check_output(
@@ -199,11 +199,11 @@ class SyncPlanTests(unittest.TestCase):
 
     def test_a_tree_with_no_out_directory_gets_its_plan_where_the_mirror_reads_it(self):
         """A fresh clone has no out/ (it is gitignored), and the first command
-        on Windows writes the plan before WSL runs (2026-12-12: `v5t doctor`
+        on Windows writes the plan before WSL runs (2026-12-12: `lgt doctor`
         on a fresh clone died with FileNotFoundError on
-        out/v5t-sync.<pid>.plan.json). The plan lands under out/ and the
+        out/lgt-sync.<pid>.plan.json). The plan lands under out/ and the
         mirror consumes it."""
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-plan-"))
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="lgt-plan-"))
         self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
         src, dst = tmp / "src", tmp / "mirror"
         src.mkdir()
@@ -215,21 +215,21 @@ class SyncPlanTests(unittest.TestCase):
                                            encoding="utf-8").strip()
 
         git("init", "-q")
-        git("config", "user.email", "v5t@test")
-        git("config", "user.name", "v5t")
+        git("config", "user.email", "lgt@test")
+        git("config", "user.name", "lgt")
         git("config", "core.autocrlf", "false")
         git("add", ".gitignore", "a.txt")
         git("commit", "-q", "-m", "one tree")
         self.assertFalse((src / "out").exists(), "the venue already had out/")
 
-        plan = v5t.sync_plan(src)  # the call that raised on a fresh clone
+        plan = lgt.sync_plan(src)  # the call that raised on a fresh clone
         self.assertEqual(plan.parent, src / "out")
         spec = json.loads(plan.read_text(encoding="utf-8"))  # what the WSL stage reads
         self.assertEqual(spec["head"], git("rev-parse", "HEAD"))
         self.assertEqual(sorted(spec["manifest"]), [".gitignore", "a.txt"])
         self.assertEqual(sorted(spec["changed"]), [".gitignore", "a.txt"])
 
-        v5t.sync(src, dst, spec)
+        lgt.sync(src, dst, spec)
         self.assertEqual((dst / "a.txt").read_text(encoding="utf-8"), "a\n")
         self.assertEqual(git("status", "--porcelain"), "", "the source was written to")
 
@@ -247,12 +247,12 @@ class HandOffTests(unittest.TestCase):
         """A child with a talkative stderr still runs to its end and its stdout
         arrives. A reader that takes stderr only after stdout never gets there:
         the child blocks on a full pipe and stdout never ends (2026-12-04: the
-        workstation's `v5t loop` hung with its output complete)."""
+        workstation's `lgt loop` hung with its output complete)."""
         proc = subprocess.Popen([sys.executable, "-c", self.TALKATIVE],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.addCleanup(proc.kill)
         shown, kept = io.StringIO(), []
-        worker = threading.Thread(target=lambda: kept.append(v5t.hand_off(proc)), daemon=True)
+        worker = threading.Thread(target=lambda: kept.append(lgt.hand_off(proc)), daemon=True)
         with contextlib.redirect_stdout(shown):
             worker.start()
             worker.join(60)  # a guard, not a measurement: it turns a deadlock into a red
@@ -268,7 +268,7 @@ class HandOffTests(unittest.TestCase):
         self.addCleanup(proc.kill)
         shown = io.StringIO()
         with contextlib.redirect_stdout(shown):
-            self.assertEqual(v5t.hand_off(proc, ("/mnt/d/a/b/", "D:/a/b/")), b"")
+            self.assertEqual(lgt.hand_off(proc, ("/mnt/d/a/b/", "D:/a/b/")), b"")
         self.assertEqual(shown.getvalue(), "D:/a/b/x\nplain\n")
         self.assertEqual(proc.wait(timeout=30), 0)
 
@@ -278,32 +278,32 @@ class HandOffTests(unittest.TestCase):
         present, the whole stream went with it, and a hand-off that died left
         nothing to read but its exit code)."""
         notice16 = "wsl: 检测到 localhost 代理配置，但未镜像到 WSL。".encode("utf-16-le")
-        self.assertEqual(v5t.wsl_notices(b""), [])
-        self.assertEqual(v5t.wsl_notices(notice16 + "\r\n".encode("utf-16-le")), [])
-        self.assertEqual(v5t.wsl_notices(notice16 + "\n\x00".encode() + b"fatal: boom\n"), ["fatal: boom"])
+        self.assertEqual(lgt.wsl_notices(b""), [])
+        self.assertEqual(lgt.wsl_notices(notice16 + "\r\n".encode("utf-16-le")), [])
+        self.assertEqual(lgt.wsl_notices(notice16 + "\n\x00".encode() + b"fatal: boom\n"), ["fatal: boom"])
         utf8 = "wsl: 检测到 localhost 代理配置，但未镜像到 WSL。\n".encode("utf-8")
-        self.assertEqual(v5t.wsl_notices(utf8 + b"fatal: boom\npython3: can't open file 'x'\n"),
+        self.assertEqual(lgt.wsl_notices(utf8 + b"fatal: boom\npython3: can't open file 'x'\n"),
                          ["fatal: boom", "python3: can't open file 'x'"])
         # the launcher's own bad news, with no notice in front of it
         message = "wsl: 没有正在运行的分发。".encode("utf-16-le") + "\n".encode("utf-16-le")
-        self.assertEqual(v5t.wsl_notices(message), ["wsl: 没有正在运行的分发。"])
+        self.assertEqual(lgt.wsl_notices(message), ["wsl: 没有正在运行的分发。"])
 
     def test_the_mirrors_git_steps_speak_only_when_one_fails(self):
         """What the mirror's git says is plumbing, not the run's output: a step
         that succeeds prints nothing, a step that fails names git's own reason
         and stops the run (2026-12-04: the fetch's refspec warnings were 4 KB
         on the venue's stderr, one pipe more than the hand-off held)."""
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-git-"))
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="lgt-git-"))
         self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
         quiet = subprocess.run(
-            [sys.executable, "-c", "import sys; sys.path.insert(0, %r); import v5t; v5t.git_step('--version')"
+            [sys.executable, "-c", "import sys; sys.path.insert(0, %r); import lgt; lgt.git_step('--version')"
              % str(ROOT / "tools" / "test")], capture_output=True, text=True, timeout=60)
         self.assertEqual((quiet.returncode, quiet.stdout, quiet.stderr), (0, "", ""), quiet.stderr)
         failing = ["-C", str(tmp), "fetch", "--quiet", "origin", "+refs/*:refs/*"]  # no repository there
         git_says = subprocess.run(["git", *failing], capture_output=True, text=True).stderr.strip()
         self.assertTrue(git_says, "the command was meant to fail")
         with self.assertRaises(SystemExit) as stopped:
-            v5t.git_step(*failing)
+            lgt.git_step(*failing)
         self.assertIn(git_says, str(stopped.exception))
 
 
@@ -311,20 +311,20 @@ class LocalLayoutTests(unittest.TestCase):
     """_local/ is untracked, not unregistered: doctor names what the page omits."""
 
     def test_a_directory_the_layout_page_does_not_register_is_named(self):
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-local-"))
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="lgt-local-"))
         self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
         write(tmp / "docs" / "reference" / "local-layout.md",
               "# layout\n\n| What | Where |\n|---|---|\n| Build output | `_local/build/**` |\n")
         (tmp / "_local" / "build").mkdir(parents=True)
         (tmp / "_local" / "scratch").mkdir()
         write(tmp / "_local" / "flash-state.tsv", "slot\n")  # a file is not a directory
-        self.assertEqual(v5t.unregistered_local_roots(tmp), ["scratch"])
+        self.assertEqual(lgt.unregistered_local_roots(tmp), ["scratch"])
 
     def test_a_tree_with_no_local_directory_registers_nothing(self):
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-local-"))
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="lgt-local-"))
         self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
         write(tmp / "docs" / "reference" / "local-layout.md", "`_local/build/`\n")
-        self.assertEqual(v5t.unregistered_local_roots(tmp), [])
+        self.assertEqual(lgt.unregistered_local_roots(tmp), [])
 
 
 if __name__ == "__main__":

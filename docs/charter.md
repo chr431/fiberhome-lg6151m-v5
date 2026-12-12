@@ -164,8 +164,8 @@ Hard-checked rules (`tools/check/toollint.py`):
 |---|---|---|
 | `tools/devkit/` | Serial/LK/SSH/deploy/drill/device_lock | Shared across versions; host tests in CI |
 | `tools/build/` | Build/pack/sign/image/release | Read-only source trees; output to `out/` or `_local/` |
-| `tools/check/` | `doccheck`/`linkcheck`/`v5check`/`toollint`/`leak_check`/`keycheck` | Required in CI; fast |
-| `tools/test/` | Test runner (`v5t.py`), venue setup, probes | Single proving venue orchestration |
+| `tools/check/` | `doccheck`/`linkcheck`/`repocheck`/`toollint`/`leak_check`/`keycheck` | Required in CI; fast |
+| `tools/test/` | Test runner (`lgt.py`), venue setup, probes | Single proving venue orchestration |
 | `tools/checklist/` | Capability checklist validation & views | Joins `V5_PARITY_MATRIX.md` and `checklist-state.tsv` |
 | `tools/experimental/` | Time-boxed experiments | Must carry `issue=`/`expiry=` (`<= 60` days); never called by prod scripts |
 | `tools/archive/` | Historical tools | Read-only; not guaranteed runnable |
@@ -212,7 +212,7 @@ Hard-checked rules (`tools/check/toollint.py`):
 
 - Annotated SSH-signed tags (`v5.0.0-beta.1`, `v5.0.0-rc.1`, `v5.0.0`); tag message includes `manifest sha256 <digest>`.
 - `releases/<version>/` holds `manifest.json`, `manifest.json.sig`, `SHA256SUMS`, `sbom.spdx.json` only (binaries go to release attachments/local, never git).
-- Release workflow: freeze scope & update `CHANGELOG.md` -> `make check` / build / test / `sbom` -> cut `release.py` directory + PR -> squash commit -> `--tag-only` signed tag -> `v5check --release`.
+- Release workflow: freeze scope & update `CHANGELOG.md` -> `make check` / build / test / `sbom` -> cut `release.py` directory + PR -> squash commit -> `--tag-only` signed tag -> `repocheck --release`.
 - An untagged build is a build, never a release.
 - Enforcement boundaries: pre-charter (`alpha.7`–`alpha.35`) and pre-manifest (`alpha.36`–`alpha.41`) rules apply to the private archive history; the public repository enforces full signed manifest + tag verification from `5.0.0-beta.1` onward ([ADR-0058](adr/0058-release-signing.md), [release.md](runbooks/release.md)).
 
@@ -236,20 +236,20 @@ Hard-checked rules (`tools/check/toollint.py`):
 ### 6.1 Required Checks (Every PR and Push to `main`)
 
 CI ([ci.yml](../.github/workflows/ci.yml)) runs on `pull_request`, `push` to `main`, and manual `workflow_dispatch` with three required jobs (`[GitHub repo setting]`):
-- `docs` (runs on every PR; docs-only PRs stop here): `docindex`, `doccheck`, `archive_freeze`, `linkcheck`, `refcheck`, `checklist`, `capcheck`, `v5check`, `toollint --strict`, `leak`, plus `scope=docs` unit tests.
-- `check` (`make check`, when not docs-only and on `main`): every loop and gate check (`archive_freeze`, `refcheck`, `v6_pin_check`, `v6_single_source_check`, `docindex`, `doccheck`, `compile`, `capcheck`, `webcheck`, `toollint --strict`, `v5check`, `netwriter`, `storagecheck`, `healthcheck`, `keycheck`, `cvecheck`, `checklist`, `p1check`, `testlint`, `wheelcheck`, `hygiene`, `linkcheck`, `leak`) plus `unit` (`loop` + `gate` tiers).
-- `contracts` (when not docs-only and on `main`): real-time contracts (`python3 tools/test/v5t.py contracts`).
+- `docs` (runs on every PR; docs-only PRs stop here): `docindex`, `doccheck`, `archive_freeze`, `linkcheck`, `refcheck`, `checklist`, `capcheck`, `repocheck`, `toollint --strict`, `leak`, plus `scope=docs` unit tests.
+- `check` (`make check`, when not docs-only and on `main`): every loop and gate check (`archive_freeze`, `refcheck`, `v6_pin_check`, `v6_single_source_check`, `docindex`, `doccheck`, `compile`, `capcheck`, `webcheck`, `toollint --strict`, `repocheck`, `netwriter`, `storagecheck`, `healthcheck`, `keycheck`, `cvecheck`, `checklist`, `p1check`, `testlint`, `wheelcheck`, `hygiene`, `linkcheck`, `leak`) plus `unit` (`loop` + `gate` tiers).
+- `contracts` (when not docs-only and on `main`): real-time contracts (`python3 tools/test/lgt.py contracts`).
 - Four test tiers ([test-discipline.md](reference/test-discipline.md), ADR-0045): `loop`, `gate` (`make check`), `contracts` (independent required job), and `nightly` (on-demand workstation tier; all 5 `nightly` modules require `_local/` or cross-toolchain inputs absent on hosted runners, so CI runs no cron schedule).
-- Single proving venue: Linux native filesystem + `toolchain.lock`-pinned Python (`python3 tools/test/v5t.py`).
+- Single proving venue: Linux native filesystem + `toolchain.lock`-pinned Python (`python3 tools/test/lgt.py`).
 
 ### 6.2 Pre-Release and On-Demand Workstation Gates
 
-- Before every release ([release.md](runbooks/release.md)): `make check`, `make keycheck-strict`, `make sbom`, `make release-check`, `make cve-refresh` advisory review, and local `python3 tools/test/v5t.py nightly` (plus soak and rollback drill on hardware).
+- Before every release ([release.md](runbooks/release.md)): `make check`, `make keycheck-strict`, `make sbom`, `make release-check`, `make cve-refresh` advisory review, and local `python3 tools/test/lgt.py nightly` (plus soak and rollback drill on hardware).
 
 ### 6.3 Makefile Entrypoints
 
-- `make check`: required PR gate (`docindex`, `doccheck`, `archive_freeze`, `refcheck`, `compile`, `capcheck`, `webcheck`, `toollint`, `v5check`, `netwriter`, `storagecheck`, `healthcheck`, `keycheck`, `cvecheck`, `checklist`, `p1check`, `testlint`, `wheelcheck`, `v6_pin_check`, `v6_single_source_check`, `hygiene`, `linkcheck`, `leak`, `unit`).
-- `make test`: dev loop (`python3 tools/test/v5t.py`).
+- `make check`: required PR gate (`docindex`, `doccheck`, `archive_freeze`, `refcheck`, `compile`, `capcheck`, `webcheck`, `toollint`, `repocheck`, `netwriter`, `storagecheck`, `healthcheck`, `keycheck`, `cvecheck`, `checklist`, `p1check`, `testlint`, `wheelcheck`, `v6_pin_check`, `v6_single_source_check`, `hygiene`, `linkcheck`, `leak`, `unit`).
+- `make test`: dev loop (`python3 tools/test/lgt.py`).
 - `make p1-busybox` / `make p1-services` / `make p1-kernel` / `make p1-rootfs` / `make p1-bootimg`: stage build entrypoints.
 - `make unit` / `make contracts`: unit suite (`loop`+`gate`) and real-time contracts per `tests/TESTS.tsv`.
 - `make deploy ROOTFS=...`: normal device deploy (update chain, holds device lock).
@@ -260,7 +260,7 @@ CI ([ci.yml](../.github/workflows/ci.yml)) runs on `pull_request`, `push` to `ma
 
 ## 7. PRs and Reviews
 
-PR template sections: What, Why, How, Test (what ran, evidence, failure mode each new test guards against, `v5t` wall time vs budget), Risk, Docs (which docs/ADR changed), Version.
+PR template sections: What, Why, How, Test (what ran, evidence, failure mode each new test guards against, `lgt` wall time vs budget), Risk, Docs (which docs/ADR changed), Version.
 
 Rules: one concern per PR; docs changes go through PRs; architecture/interface/partition/update/security decisions require an ADR before implementation; `[GitHub repo setting]` remote head branch auto-deleted on merge.
 
@@ -276,7 +276,7 @@ Rules: one concern per PR; docs changes go through PRs; architecture/interface/p
 
 1. Empty repo + `README`/`VERSION`/`CHANGELOG`/`COMPATIBILITY`/`Makefile`.
 2. Charter + `docs/README.md` + templates + ADR-0001.
-3. `tools/TOOLS.tsv` + `doccheck`/`linkcheck`/`v5check`/`toollint` + CI.
+3. `tools/TOOLS.tsv` + `doccheck`/`linkcheck`/`repocheck`/`toollint` + CI.
 4. `sources.lock`/`toolchain.lock`/`firmware.lock`.
 5. Port `devkit` with tests.
 6. `architecture.md`, `roadmap.md`, `V5_PARITY_MATRIX.md`.

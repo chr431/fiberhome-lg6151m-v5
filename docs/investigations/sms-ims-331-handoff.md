@@ -26,7 +26,7 @@ section 7 and `README-vendor-on-A.md`.
 | `netagent.c` (codec) + `netagent_run.c` (Linux side) | the vendor library's contract; on the box: subscriptions, the bearer's IFUP/IFDOWN decoded and confirmed, URCs captured. Never exercised on an MD1-owned interface, because none ever came up. Hand-started (`v5modemd netagent`, `V5M_TRACE=1`); no service, by ADR-0047 |
 | `v5modem-up.sh` mounts `mcf1`/`mcf2` read-only (+ two tests, red-first) | done; on the proof image the modem read its databases |
 | [ADR-0047](../adr/0047-modem-ims-netagent.md) amended, [ADR-0048](../adr/0048-modem-configuration-databases.md) drafted, investigation rewritten | done |
-| `v5t` loop and gate | green at the end of the session, after the last document edits: 1132 tests over 113 modules in 48.7 s, contracts 15 ok, gate 127 s of its 150 s |
+| `lgt` loop and gate | green at the end of the session, after the last document edits: 1132 tests over 113 modules in 48.7 s, contracts 15 ok, gate 127 s of its 150 s |
 | Phase 3 production wiring (netagent service, NDP on `ccmni*`, the bearer rename, `modem.ims`) | **not started**, deferred by ADR-0047 until IMS registers |
 | the receive path (IND `0x4001` on the resident port, `AT+CNMI`, `+CMTI`/`+CMT`) | **not written**: the channel is measured, nothing can be received until there is a domain |
 

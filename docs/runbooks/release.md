@@ -34,7 +34,7 @@ issues, verification - the VERSIONS.tsv rows of the artifacts, and the index
 same change.
 
 Before the manifest: `make check`. Before a release also the nightly tier
-(`python3 tools/test/v5t.py nightly`,
+(`python3 tools/test/lgt.py nightly`,
 [test-discipline](../reference/test-discipline.md)) and
 `make keycheck-strict` ([ADR-0037](../adr/0037-key-custody.md)).
 
@@ -59,7 +59,7 @@ manifest's `commit` is the commit the image was built from, which is not the
 commit that holds the manifest: a manifest cannot contain the hash of a commit
 that contains it.
 
-The four files go into the pull request. `v5check --release` reads them from
+The four files go into the pull request. `repocheck --release` reads them from
 the tag's tree, so a manifest or its signature left uncommitted is a release
 without one.
 
@@ -71,8 +71,8 @@ commit:
 ```bash
 python3 tools/build/release.py --version <version> --tag-only
 git push origin v<version>
-python3 tools/check/v5check.py --release     # make release-check
-python3 tools/check/v5check.py --tag-audit
+python3 tools/check/repocheck.py --release     # make release-check
+python3 tools/check/repocheck.py --tag-audit
 ```
 
 `--tag-only` needs a clean tree, an existing manifest and its valid signature;
@@ -83,7 +83,7 @@ v<version>`.
 
 ## 5. What the gate reads
 
-`v5check --release` fails unless the tree is clean, `HEAD` is tagged
+`repocheck --release` fails unless the tree is clean, `HEAD` is tagged
 `v<VERSION>`, and **every** release in VERSIONS.tsv that is neither
 pre-charter nor pre-manifest has:
 
@@ -99,12 +99,12 @@ pre-charter nor pre-manifest has:
 ## Abort conditions
 
 - `release.py` exits 2: nothing was written - fix what it named and rerun.
-- `v5check --release` fails after the tag was pushed: the tag names a commit
+- `repocheck --release` fails after the tag was pushed: the tag names a commit
   that is not a release. Do not move it silently; a moved ref is a rewritten
   release (the tag audit's argument). Cut the next version instead, and
   record why.
 
 ## Evidence
 
-`python3 tools/check/v5check.py --tag-audit` is the record: every ledger
+`python3 tools/check/repocheck.py --tag-audit` is the record: every ledger
 release as signed with its directory, grandfathered, or an enforced gap.

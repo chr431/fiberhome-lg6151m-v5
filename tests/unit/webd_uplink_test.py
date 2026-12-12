@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The engine's `uplink` domain over real sockets (ADR-0054, ADR-0055).
 
-Run in the proving venue (tools/test/v5t.py finds it):
+Run in the proving venue (tools/test/lgt.py finds it):
 
     python3 tests/unit/webd_uplink_test.py /path/to/v5webd /path/to/v5uplink
 

@@ -12,13 +12,13 @@ Key design and alternatives.
 
 ## Test
 
-What ran (`v5t`, `v5t gate`, ...); where the evidence is.
+What ran (`lgt`, `lgt gate`, ...); where the evidence is.
 
 Per new test, the failure it exists for - how it fails without this change:
 
 - 
 
-`v5t` wall time against the tier's budget; tests this change retires:
+`lgt` wall time against the tier's budget; tests this change retires:
 
 ## Risk
 

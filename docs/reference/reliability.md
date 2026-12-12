@@ -84,7 +84,7 @@
 |---|---|---|
 | D1 Privacy | Personal/private data (credentials/IDs/phone numbers/MACs/public IPs) stay local, never read into sessions or committed to the public repo; zero occurrences of private upstream network terms (see `AGENTS.md` invariants) | `tools/check/leak_check.py` clean on worktree + full history |
 | D2 Tool reliability | Standing tools/scripts must have guardrails (idempotent, timeouts, rollback, verification); new tools must be self-tested; no one-off experiments left as live assets | Tool inventory + selftest records |
-| D3 Docs & hygiene | Clean up before delivery: consistent registries (`v5check` green), no dead code/temp files/stale docs, doc index updated, consistent terminology | `v5check` + `doccheck` + manual final review |
+| D3 Docs & hygiene | Clean up before delivery: consistent registries (`repocheck` green), no dead code/temp files/stale docs, doc index updated, consistent terminology | `repocheck` + `doccheck` + manual final review |
 
 ## 3. Definition of Done
 

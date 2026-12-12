@@ -62,5 +62,5 @@ image without an operator file keeps its baked key.
   channel (`push.py` or the serial console). A GUI upload page would make a
   fresh public box self-service; it is not built.
 - The release key ceremony from ADR-0058 remains; the beta tag is refused by
-  `v5check --release` until `release_ed25519` is in
+  `repocheck --release` until `release_ed25519` is in
   `release_allowed_signers`.

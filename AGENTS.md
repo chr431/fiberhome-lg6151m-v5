@@ -88,7 +88,7 @@ owns a local workstation's device slot state.
 Short branch (`feat/`, `fix/`, `docs/`, `chore/`, `release/`), pull request, no
 direct commits to `main`. One concern per PR.
 
-**Four test tiers.** `python3 tools/test/v5t.py` is the loop - it finds the
+**Four test tiers.** `python3 tools/test/lgt.py` is the loop - it finds the
 proving venue by itself, so run it from any shell; `make check` is the gate,
 once per branch before a merge. The tiers, the time budget and the ten rules
 for what a test may assert are [test-discipline.md](docs/reference/test-discipline.md);
@@ -182,7 +182,7 @@ replacement may not ride on an unproved first one.
 
 1. Read this file, then [docs/README.md](docs/README.md) and
    [project-state.md](docs/reference/project-state.md).
-2. Run `python3 tools/test/v5t.py doctor`, then `python3 tools/test/v5t.py` and
+2. Run `python3 tools/test/lgt.py doctor`, then `python3 tools/test/lgt.py` and
    `make checklist-views`; open `out/checklist/checklist.html`.
 3. Read the three ADRs that shape everything: 0005 (supervisor), 0010 (vendor
    window), 0012 (source-built boundary).
