@@ -2,6 +2,16 @@
 
 Status: **accepted 2026-12-12**
 
+Amended 2026-12-13: the profile is measured against a real build.
+`build_dir/.../linux-6.18.44/.config` from the 2026-12-11 18:32 kernel build
+carries 69 of the 75 fragment symbols; the six it does not set are exactly the
+hardening fragment, committed 2026-12-12 19:23, after that tree was prepared -
+so the build predates the profile rather than contradicting it. Two fragment
+lines name symbols this kernel does not define (`USB_MTU3_HOST`,
+`USB_MTU3_DUAL_ROLE`): their "is not set" intent holds vacuously. The
+comparison is now a mode of the audit (`v6_image_audit --kernel-profile`), and
+`tests/unit/test_v6_kernel_profile.py` runs it in the nightly tier.
+
 ## Context
 
 [ADR-0041](0041-g18-one-field-profile.md) settled V5's kernel governance around
