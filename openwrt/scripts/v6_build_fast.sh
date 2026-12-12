@@ -16,7 +16,17 @@ export FORCE_UNSAFE_CONFIGURE=1
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="${LG_REPO_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)}"
 OWRT_DIR="${OWRT_DIR:-/root/v6-openwrt/openwrt}"
-export PATH="$OWRT_DIR/staging_dir/toolchain-aarch64_cortex-a55+neon-vfpv4_gcc-14.4.0_musl/bin:$OWRT_DIR/staging_dir/host/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+TOOLCHAIN_LOCK="${TOOLCHAIN_LOCK:-$REPO_ROOT/toolchain.lock}"
+# The cross compiler's directory is an identity, not a literal: it is recorded
+# in toolchain.lock by tools/build/v6_toolchain_identity.py, which reads it from
+# the prepared tree (ADR-0066 decision 2). An unreadable row leaves the PATH
+# without it, and check_toolchain refuses before any build runs.
+TOOLCHAIN_DIR_NAME=""
+if [ -f "$TOOLCHAIN_LOCK" ]; then
+    TOOLCHAIN_DIR_NAME=$(python3 "$REPO_ROOT/tools/build/v6_toolchain_identity.py" \
+        --lock "$TOOLCHAIN_LOCK" --dir-name 2>/dev/null || true)
+fi
+export PATH="${TOOLCHAIN_DIR_NAME:+$OWRT_DIR/staging_dir/$TOOLCHAIN_DIR_NAME/bin:}$OWRT_DIR/staging_dir/host/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 JOBS="${JOBS:-12}"
 # ccache sits beside the tree, not inside it, so cleaning the tree does not
 # throw the cache away (v2.3 decision 2). The build reads it from the
@@ -29,7 +39,6 @@ LG_V6_VERSION="${LG_V6_VERSION:-6.0.0-alpha.1}"
 SIGN_KEY="${SIGN_KEY:-$REPO_ROOT/_local/keys/v5-update/update.key}"
 PUB_KEY="${PUB_KEY:-$REPO_ROOT/openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub}"
 USIGN_BIN="${USIGN_BIN:-$OWRT_DIR/staging_dir/host/bin/usign}"
-TOOLCHAIN_LOCK="${TOOLCHAIN_LOCK:-$REPO_ROOT/toolchain.lock}"
 DTS_SRC="${DTS_SRC:-$REPO_ROOT/board/lg6151m/mt6990-fiberhome-lg6151m.dts}"
 OUT_TAR=""
 
@@ -84,6 +93,10 @@ check_toolchain() {
     [ -f "$TOOLCHAIN_LOCK" ] || { echo "error: missing $TOOLCHAIN_LOCK" >&2; exit 1; }
     command -v python3 >/dev/null 2>&1 || { echo "error: missing python3" >&2; exit 1; }
     if [ "${LG_SKIP_CROSS_CHECK:-0}" != "1" ]; then
+        if [ -z "$TOOLCHAIN_DIR_NAME" ]; then
+            echo "error: $TOOLCHAIN_LOCK has no v6-toolchain-dir row: record the tree's identity with python3 tools/build/v6_toolchain_identity.py --build-root \"$OWRT_DIR\" --write" >&2
+            exit 1
+        fi
         if ! command -v aarch64-openwrt-linux-musl-gcc >/dev/null 2>&1; then
             echo "error: missing OpenWrt cross compiler aarch64-openwrt-linux-musl-gcc in PATH" >&2
             exit 1
@@ -91,6 +104,9 @@ check_toolchain() {
         local gcc_ver
         gcc_ver=$(aarch64-openwrt-linux-musl-gcc --version | head -n 1)
         echo "TOOLCHAIN_OK compiler=$gcc_ver"
+        python3 "$REPO_ROOT/tools/build/v6_toolchain_identity.py" \
+            --build-root "$OWRT_DIR" --lock "$TOOLCHAIN_LOCK" --check \
+            || { echo "error: the prepared tree's toolchain is not the one $TOOLCHAIN_LOCK pins" >&2; exit 1; }
     fi
 }
 

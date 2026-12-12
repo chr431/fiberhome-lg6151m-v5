@@ -46,6 +46,13 @@ tree. `--dest` defaults to `$OWRT_DIR` (default `/root/v6-openwrt/openwrt`),
 and a destination under `/mnt` is refused unless `--allow-drvfs` is given: a
 9p/drvfs mount makes every kernel target take minutes (v2.3 decision 2).
 `--archive <tarball>` uses a local copy instead of downloading the pin.
+
+The compiler a build uses is the tree's own, under `staging_dir/toolchain-*`.
+Its directory name and the gcc, binutils and musl versions behind it are
+recorded in `toolchain.lock` by `tools/build/v6_toolchain_identity.py`, which
+reads them from the prepared tree; nothing is typed by hand, `v6_pin_check`
+refuses a lock without them, and `v6_build_fast.sh --check-toolchain` compares
+the lock with the tree before a build (ADR-0066 decision 2).
 `--feed <dir>` mounts a local feed as `src-link lg6151m <dir>`; without it the
 tree holds the base and the upstream feeds only, and the script says so and
 `--verify` records it.

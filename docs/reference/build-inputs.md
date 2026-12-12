@@ -11,7 +11,7 @@
 | class | examples | owner | clean-build rule |
 |---|---|---|---|
 | Pinned source | kernel, OpenWrt fork, BusyBox, Dropbear, Lua, wireless-regdb | `sources.lock` | stage from the lock; verify SHA-256 before use |
-| Toolchain | WSL gcc/binutils, `aarch64-linux-musl-cross`, host Python | `toolchain.lock` | declared input; not rebuilt by the image |
+| Toolchain | V5: WSL gcc/binutils, `aarch64-linux-musl-cross`, host Python. V6: the base tree's own `staging_dir/toolchain-*` | `toolchain.lock` | declared input; a V5 image does not rebuild it, and a V6 build refuses a tree whose toolchain disagrees with the lock (`tools/build/v6_toolchain_identity.py --check`) |
 | Onboarding baseline | base rootfs, signed p25, prebuilt WiFi set, mt7996 firmware | `releases/baseline/<id>/manifest.json` (signed) | `fetch_inputs.py --baseline` verifies the manifest and every hash before copying |
 | Base rootfs | one `rootfs-<base>.squashfs` | the release that produced it | declared input; a V5 image is an overlay on a base, not a from-zero rootfs |
 | Firmware | `_local/firmware/mt7996-upstream/*` | `packages/p4-firmware-inventory.tsv` | declared input; hash checked by `wifi_overlay.py` |
