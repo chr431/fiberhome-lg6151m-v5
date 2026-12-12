@@ -206,6 +206,41 @@ def parse_manifest(path: Path) -> list[dict]:
     return sorted(entries, key=lambda entry: entry["name"])
 
 
+PROFILE_FRAGMENTS = (
+    "openwrt/target/config-6.18-lg6151m.fragment",
+    "openwrt/target/config-6.18-hardening.fragment",
+)
+
+
+def kernel_profile_lines(config: Path, fragments: list[Path]) -> list[str]:
+    """Every place a built kernel config departs from the V6 profile fragments.
+
+    A fragment line that says "is not set" for a symbol this kernel does not
+    define is satisfied - the intent holds vacuously - but a fragment that sets a
+    value the built config lacks, or sets it differently, is a deviation.
+    """
+    built = parse_kernel_config(config)
+    lines: list[str] = []
+    claimed: dict[str, tuple[str, str]] = {}
+    for path in fragments:
+        for symbol, value in parse_kernel_config(path).items():
+            if symbol in claimed:
+                first, first_value = claimed[symbol]
+                if first_value != value:
+                    lines.append(f"{symbol}: {path.name} says {value}, {first} says {first_value}")
+                continue
+            claimed[symbol] = (path.name, value)
+            actual = built.get(symbol)
+            if actual is None:
+                if value != "n":
+                    lines.append(
+                        f"{symbol}: {path.name} sets {value}, the built .config has no such symbol")
+                continue
+            if actual != value:
+                lines.append(f"{symbol}: {path.name} sets {value}, the built .config has {actual}")
+    return lines
+
+
 def parse_kernel_config(path: Path) -> dict[str, str]:
     """A Kconfig file as symbol -> value, with ``# X is not set`` mapped to n.
 
@@ -958,6 +993,9 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--rootfs", help="the SquashFS image (default: the profile's rootfs_b image)")
     ap.add_argument("--packages-dir", help="built package index directory (default: <image-dir>/packages)")
     ap.add_argument("--licenses-dir", help="licence manifests (default: <image-dir>/licenses)")
+    ap.add_argument("--fragments", nargs="*",
+                    help="the profile fragments --kernel-profile judges against "
+                         "(default: openwrt/target/config-6.18-{lg6151m,hardening}.fragment)")
     ap.add_argument("--out", default="out/v6-image-audit.json",
                     help="output JSON (default: out/v6-image-audit.json)")
     ap.add_argument("--require-licenses", action="store_true",
@@ -971,12 +1009,28 @@ def parse_args(argv=None) -> argparse.Namespace:
                       help="the image package set and built packages not in it")
     mode.add_argument("--licenses", action="store_true",
                       help="the licence inventory; --require-licenses makes gaps fatal")
+    mode.add_argument("--kernel-profile", action="store_true",
+                      help="compare the built kernel config with the V6 profile fragments")
     mode.add_argument("--compare", nargs=2, metavar=("A", "B"),
                       help="judge two audit documents section by section")
     return ap.parse_args(argv)
 
 
 def run(args) -> int:
+    if args.kernel_profile:
+        config = Path(args.kernel_config_file) if args.kernel_config_file else Path("kernel.config")
+        fragments = [Path(p) for p in (args.fragments or PROFILE_FRAGMENTS)]
+        for path in [config, *fragments]:
+            if not path.is_file():
+                raise AuditError(f"missing {path}")
+        lines = kernel_profile_lines(config, fragments)
+        for line in lines:
+            print(line)
+        symbols = {symbol for path in fragments for symbol in parse_kernel_config(path)}
+        print("v6_image_audit: %s (%d fragment symbol(s) over %d file(s))"
+              % ("kernel profile OK" if not lines else "kernel profile FAIL",
+                 len(symbols), len(fragments)))
+        return 1 if lines else 0
     if args.compare:
         first = load_document(Path(args.compare[0]))
         second = load_document(Path(args.compare[1]))
