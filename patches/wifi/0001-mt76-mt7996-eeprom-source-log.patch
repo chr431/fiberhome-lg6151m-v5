@@ -5,6 +5,11 @@
 # is the kernel Image's identity, and this change lives in mt7996e.ko, which
 # the overlay ships (docs/reference/wifi-bringup.md, checklist row 36).
 #
+# Retired 2026-12-13 (roadmap PR-4.4): that builder went with the V5 userspace,
+# and the V6 driver is built by the kernel's mt76 package, whose own
+# 999-mt7996-skip-cal-free-efuse-for-default-bin.patch owns this decision path.
+# Nothing applies this file on V6; it stays as the record p4-wifi.md links.
+#
 # Against Linux 6.18.44 drivers/net/wireless/mediatek/mt76/mt7996. The driver
 # reads the chip's efuse and, when it cannot serve as a calibration or does
 # not match the variant it detected, copies a default bin over it - and

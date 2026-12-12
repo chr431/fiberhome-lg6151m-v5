@@ -13,6 +13,5 @@ src/lg6151m-hwmon
 src/lg6151m-led
 src/lg6151m-keyd
 patches/kernel
-patches/wifi
 board/lg6151m
 configs/boot
