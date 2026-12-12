@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SIGNERS = ROOT / "docs" / "reference" / "release_allowed_signers"
 PRINCIPAL = "release@v5"
 NAMESPACE = "v5-release"
+V6_PRINCIPAL = "release@lg6151m"
+V6_NAMESPACE = "lg6151m-release"
 
 
 def sha256_file(path: Path) -> str:
@@ -145,8 +147,8 @@ def main(argv=None) -> int:
     ap.add_argument("--signature", default="manifest.json.sig")
     ap.add_argument("--allowed-signers", default=None,
                     help="default: <dir>/release_allowed_signers, else the repository file")
-    ap.add_argument("--principal", default=PRINCIPAL)
-    ap.add_argument("--namespace", default=NAMESPACE)
+    ap.add_argument("--principal", default=None)
+    ap.add_argument("--namespace", default=None)
     ap.add_argument("--verify-rebuild", action="store_true",
                     help="compare published images against local from-zero build outputs")
     ap.add_argument("--local-rootfs", type=Path, default=None,
@@ -169,12 +171,20 @@ def main(argv=None) -> int:
         print(f"verify_release: missing signers file {signers}", file=sys.stderr)
         return 2
 
+    try:
+        manifest_peek = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        manifest_peek = {}
+    is_v6 = isinstance(manifest_peek, dict) and manifest_peek.get("schema") == "lg6151m.release.v1"
+    principal = args.principal or (V6_PRINCIPAL if is_v6 else PRINCIPAL)
+    namespace = args.namespace or (V6_NAMESPACE if is_v6 else NAMESPACE)
+
     ok, detail = verify_signature(manifest_path, signature_path, signers,
-                                  args.principal, args.namespace)
+                                  principal, namespace)
     if not ok:
         print(f"verify_release: signature FAILED: {detail}", file=sys.stderr)
         return 1
-    print(f"verify_release: signature OK ({args.principal}, {detail})")
+    print(f"verify_release: signature OK ({principal}, {detail})")
 
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
