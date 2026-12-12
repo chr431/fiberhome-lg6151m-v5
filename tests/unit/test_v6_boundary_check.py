@@ -112,7 +112,10 @@ class V6BoundaryCheckTests(unittest.TestCase):
                 str(ROOT / "src" / "lg6151m-keyd" / "lg6151m-keyd.c"),
             ],
         }
-        for name, srcs in targets.items():
+        import concurrent.futures
+
+        def _build_and_check(item: tuple[str, list[str]]) -> None:
+            name, srcs = item
             bin_path = out / name
             res = subprocess.run(
                 [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-DLG_SINK_V6",
@@ -120,13 +123,15 @@ class V6BoundaryCheckTests(unittest.TestCase):
                 capture_output=True, text=True, timeout=30,
             )
             self.assertEqual(res.returncode, 0, f"{name} V6 link failed:\n{res.stderr}")
-            # Missing run directory must fail closed at startup (ADR-0062 decision 2).
             fail_res = subprocess.run(
                 [str(bin_path)], capture_output=True, text=True, timeout=10,
                 env={k: v for k, v in os.environ.items() if k != "LG_RUN_DIR"},
             )
             self.assertEqual(fail_res.returncode, 2, f"{name} did not fail closed without --state-dir")
             self.assertIn("missing run directory", fail_res.stderr)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(_build_and_check, targets.items()))
 
 
 if __name__ == "__main__":

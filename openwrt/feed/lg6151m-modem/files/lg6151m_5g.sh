@@ -1,0 +1,73 @@
+#!/bin/sh
+# netifd protocol handler for MT6990 5G bearer (wwan0).
+# Adds only the DNS resolver handed down by the modem (ADR-0064 decision 7).
+
+[ -n "$INCLUDE_ONLY" ] || {
+	. /lib/functions.sh
+	. ../netifd-proto.sh
+	init_proto "$@"
+}
+
+proto_lg6151m_5g_init_config() {
+	no_device=1
+	available=1
+	proto_config_add_string "apn"
+	proto_config_add_int "metric"
+}
+
+proto_lg6151m_5g_setup() {
+	local config="$1"
+	local apn metric
+	local modem_up="${LG_MODEM_UP:-/usr/sbin/lg6151m-modem-up}"
+	local modem_log="${LG_MODEM_LOG:-/data/v6/logs/modem-up.log}"
+	local init_log="${LG_MODEM_INIT_LOG:-/data/v6/logs/modem-init.log}"
+	local run_dir="${LG_RUN_DIR:-/run/lg6151m}"
+	local retries="${LG_DIAL_RETRIES:-6}"
+	local sleep_s="${LG_DIAL_RETRY_SLEEP:-10}"
+
+	json_get_vars apn metric
+	[ -n "$metric" ] || metric=20
+
+	mkdir -p "$run_dir" "${modem_log%/*}"
+
+	local ok=0 i=1
+	while [ "$i" -le "$retries" ]; do
+		if LG_RUN_DIR="$run_dir" LG_MODEM_LOG="$modem_log" "$modem_up" >>"$init_log" 2>&1; then
+			ok=1
+			break
+		fi
+		[ "$i" -lt "$retries" ] && sleep "$sleep_s"
+		i=$((i + 1))
+	done
+
+	if [ "$ok" -ne 1 ]; then
+		proto_notify_error "$config" "DIAL_FAILED"
+		return 1
+	fi
+
+	local cidr ip mask gw dns
+	cidr=$(ip -4 -o addr show dev wwan0 2>/dev/null | awk '{print $4}' | head -n 1)
+	ip="${cidr%/*}"
+	mask="${cidr#*/}"
+	gw=$(sed -n 's/.* gw=\([0-9.]*\).*/\1/p' "$modem_log" 2>/dev/null | tail -n 1)
+	dns=$(sed -n 's/.* dns=\([0-9.]*\).*/\1/p' "$modem_log" 2>/dev/null | tail -n 1)
+
+	if [ -z "$ip" ] || [ -z "$mask" ] || [ "$ip" = "$cidr" ]; then
+		proto_notify_error "$config" "NO_IP"
+		return 1
+	fi
+
+	proto_init_update "wwan0" 1
+	proto_add_ipv4_address "$ip" "$mask"
+	[ -n "$gw" ] && proto_add_ipv4_route "0.0.0.0" 0 "$gw" "" "$metric"
+	[ -n "$dns" ] && proto_add_dns_server "$dns"
+	proto_send_update "$config"
+}
+
+proto_lg6151m_5g_teardown() {
+	local config="$1"
+	proto_init_update "wwan0" 0
+	proto_send_update "$config"
+}
+
+[ -n "$INCLUDE_ONLY" ] || add_protocol lg6151m_5g

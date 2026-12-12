@@ -185,3 +185,4 @@ test_v6_slot_gate	loop	sh	6	-	lg6151m-slot two-generation rootfs gate, lg6151m-b
 test_v6_restore	loop	sh	4	-	lg6151m-restore (ADR-0061 decision 9 & 13): valid restore normalization & one-shot marker, and refusals for traversal, absolute path, symlink, hardlink, device node, outside boundary, >16 MiB cap, wrong hash, and wrong slot/version.
 test_v6_security_check	loop	-	4	-	tools/check/v6_security_check.py (ADR-0064 & ADR-0068): ACL, public DNS literals, baked shadow, TLS/cert rules, cookie/HSTS guards, and cleartext notice.
 test_v6_base_files	loop	sh	10	-	V6 base-files runtime tests (ADR-0064 & ADR-0068): forced HTTPS cert verification/sticky/disable, first-boot password gate & CGI, WiFi EEPROM, and USB apply.
+test_v6_hw_modem	loop	cc,sh	6	-	lg6151m-hw and lg6151m-modem V6 packages (ADR-0062, ADR-0064): modem stack compiles/links with -DLG_SINK_V6, lg6151m_5g.sh adds only modem DNS, modem-up passes --state-dir, and lg6151m-led maps CSQ.

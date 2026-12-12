@@ -1,0 +1,238 @@
+"""Compile, V6-sink link, DNS-policy, and runtime tests for lg6151m-hw and lg6151m-modem."""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+HW_FEED = ROOT / "openwrt" / "feed" / "lg6151m-hw" / "files"
+MODEM_FEED = ROOT / "openwrt" / "feed" / "lg6151m-modem" / "files"
+LED_BIN = HW_FEED / "lg6151m-led"
+MODEM_UP = MODEM_FEED / "lg6151m-modem-up"
+PROTO_5G = MODEM_FEED / "lg6151m_5g.sh"
+SH = shutil.which("sh")
+
+
+def msys_path(path: Path | str) -> str:
+    text = str(path)
+    m = re.match(r"^([A-Za-z]):[\\/](.*)$", text)
+    if not m:
+        return text.replace("\\", "/")
+    return f"/{m.group(1).lower()}/{m.group(2).replace(chr(92), '/')}"
+
+
+class V6HwModemTests(unittest.TestCase):
+    def test_modem_stack_compiles_and_links_with_v6_sink(self) -> None:
+        cc = os.environ.get("CC") or shutil.which("cc") or shutil.which("gcc")
+        if cc is None:
+            self.skipTest("requires host C compiler (cc/gcc)")
+        with tempfile.TemporaryDirectory(prefix="v6-modem-cc-") as td:
+            out = Path(td)
+            inc = [
+                f"-I{ROOT / 'src' / 'common'}",
+                f"-I{ROOT / 'src' / 'libmipc'}",
+                f"-I{ROOT / 'src' / 'lg6151m-modemd'}",
+                f"-I{ROOT / 'src' / 'lg6151m-mdboot'}",
+                f"-I{ROOT / 'src' / 'lg6151m-rpcd'}",
+                f"-I{ROOT / 'src' / 'lg6151m-mdfs'}",
+            ]
+            targets = {
+                "lg6151m-modemd": [
+                    str(ROOT / "src" / "common" / "lg_sink_v6.c"),
+                    str(ROOT / "src" / "common" / "lg_util.c"),
+                    str(ROOT / "src" / "common" / "lg_json.c"),
+                    str(ROOT / "src" / "libmipc" / "mipc_ccci.c"),
+                    str(ROOT / "src" / "libmipc" / "mipc_chan.c"),
+                    str(ROOT / "src" / "libmipc" / "mipc_datacall.c"),
+                    str(ROOT / "src" / "libmipc" / "mipc_frame.c"),
+                    str(ROOT / "src" / "libmipc" / "mipc_port.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "lg6151m-modemd.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "modemd_query.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "modem_fsm.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "modemdoc.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "netagent.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "netagent_run.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "mdsvc.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "sms.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "sms_pdu.c"),
+                ],
+                "lg6151m-modem-nvram": [
+                    str(ROOT / "src" / "lg6151m-modemd" / "nvram_ready.c"),
+                    str(ROOT / "src" / "lg6151m-modemd" / "nvram_ready_main.c"),
+                ],
+                "lg6151m-mdboot": [
+                    str(ROOT / "src" / "lg6151m-mdboot" / "mdboot.c"),
+                    str(ROOT / "src" / "lg6151m-mdboot" / "ccb.c"),
+                    str(ROOT / "src" / "lg6151m-mdboot" / "monitor.c"),
+                    str(ROOT / "src" / "lg6151m-mdboot" / "lg6151m-mdboot.c"),
+                ],
+                "lg6151m-rpcd": [
+                    str(ROOT / "src" / "common" / "lg_ccci.c"),
+                    str(ROOT / "src" / "common" / "port_write.c"),
+                    str(ROOT / "src" / "lg6151m-rpcd" / "rpc_msg.c"),
+                    str(ROOT / "src" / "lg6151m-rpcd" / "drdi.c"),
+                    str(ROOT / "src" / "lg6151m-rpcd" / "lg6151m-rpcd.c"),
+                ],
+                "lg6151m-mdfs": [
+                    str(ROOT / "src" / "common" / "lg_ccci.c"),
+                    str(ROOT / "src" / "lg6151m-mdfs" / "fs_msg.c"),
+                    str(ROOT / "src" / "lg6151m-mdfs" / "fs_serve.c"),
+                    str(ROOT / "src" / "lg6151m-mdfs" / "fs_binregion.c"),
+                    str(ROOT / "src" / "common" / "port_write.c"),
+                    str(ROOT / "src" / "lg6151m-mdfs" / "lg6151m-mdfs.c"),
+                ],
+            }
+            import concurrent.futures
+
+            def _compile_one(item: tuple[str, list[str]]) -> tuple[str, subprocess.CompletedProcess[str]]:
+                name, srcs = item
+                bin_path = out / name
+                res = subprocess.run(
+                    [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-DLG_SINK_V6", *inc, *srcs, "-o", str(bin_path)],
+                    capture_output=True, text=True, timeout=45,
+                )
+                return name, res
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+                for name, res in pool.map(_compile_one, targets.items()):
+                    self.assertEqual(res.returncode, 0, f"{name} V6 compile/link failed:\n{res.stderr}")
+            fail_res = subprocess.run(
+                [str(out / "lg6151m-modemd")],
+                capture_output=True, text=True, timeout=10,
+                env={k: v for k, v in os.environ.items() if k != "LG_RUN_DIR"},
+            )
+            self.assertEqual(fail_res.returncode, 2)
+            self.assertIn("missing run directory", fail_res.stderr)
+
+    @unittest.skipIf(SH is None, "no POSIX sh available")
+    def test_5g_proto_adds_only_modem_dns_and_none_when_absent(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="v6-5g-proto-") as td:
+            tmp = Path(td)
+            stubs = tmp / "stubs"
+            stubs.mkdir()
+            ip_stub = stubs / "ip"
+            ip_stub.write_text('#!/bin/sh\necho "2: wwan0    inet 10.20.30.2/29 scope global wwan0"\n', encoding="utf-8", newline="\n")
+            ip_stub.chmod(0o755)
+            up_stub = stubs / "modem-up"
+            up_stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
+            up_stub.chmod(0o755)
+
+            for label, log_line, want_dns in (
+                ("with_modem_dns", "12:00:00 bearer ccmni0 10.20.30.2/29 gw=10.20.30.1 mtu=1500 dns=10.99.88.77\n", ["dns:10.99.88.77"]),
+                ("without_modem_dns", "12:00:00 bearer ccmni0 10.20.30.2/29 gw=10.20.30.1 mtu=1500 dns=\n", []),
+            ):
+                with self.subTest(label):
+                    ev = tmp / f"ev-{label}.log"
+                    mlog = tmp / f"modem-{label}.log"
+                    mlog.write_text(log_line, encoding="utf-8", newline="\n")
+                    script = (
+                        f"INCLUDE_ONLY=1\n. '{msys_path(PROTO_5G)}'\n"
+                        f"json_get_vars() {{ apn='auto'; metric='20'; }}\n"
+                        f"proto_notify_error() {{ printf 'err:%s:%s\\n' \"$1\" \"$2\" >> '{msys_path(ev)}'; }}\n"
+                        f"proto_init_update() {{ printf 'init:%s:%s\\n' \"$1\" \"$2\" >> '{msys_path(ev)}'; }}\n"
+                        f"proto_add_ipv4_address() {{ printf 'ip:%s/%s\\n' \"$1\" \"$2\" >> '{msys_path(ev)}'; }}\n"
+                        f"proto_add_ipv4_route() {{ printf 'route:%s\\n' \"$3\" >> '{msys_path(ev)}'; }}\n"
+                        f"proto_add_dns_server() {{ printf 'dns:%s\\n' \"$1\" >> '{msys_path(ev)}'; }}\n"
+                        f"proto_send_update() {{ printf 'send:%s\\n' \"$1\" >> '{msys_path(ev)}'; }}\n"
+                        f"proto_lg6151m_5g_setup wwan\n"
+                    )
+                    env = os.environ.copy()
+                    env.update({
+                        "PATH": f"{msys_path(stubs)}:{env.get('PATH', '/usr/bin:/bin')}",
+                        "LG_MODEM_UP": msys_path(up_stub),
+                        "LG_MODEM_LOG": msys_path(mlog),
+                        "LG_MODEM_INIT_LOG": msys_path(tmp / "init.log"),
+                        "LG_RUN_DIR": msys_path(tmp / "run"),
+                        "LG_DIAL_RETRIES": "1",
+                        "LG_DIAL_RETRY_SLEEP": "0",
+                    })
+                    res = subprocess.run([SH, "-c", script], env=env, capture_output=True, text=True, timeout=15)
+                    self.assertEqual(res.returncode, 0, res.stderr)
+                    lines = ev.read_text(encoding="utf-8").splitlines()
+                    dns_lines = [ln for ln in lines if ln.startswith("dns:")]
+                    self.assertEqual(dns_lines, want_dns)
+                    self.assertIn("ip:10.20.30.2/29", lines)
+                    self.assertIn("route:10.20.30.1", lines)
+
+    @unittest.skipIf(SH is None, "no POSIX sh available")
+    def test_modem_up_passes_state_dir_and_led_maps_csq(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="v6-hw-mod-rt-") as td:
+            tmp = Path(td)
+            stubs = tmp / "stubs"
+            stubs.mkdir()
+            calls = tmp / "calls.log"
+            modemd_stub = stubs / "modemd"
+            modemd_stub.write_text(
+                "#!/bin/sh\n"
+                'printf "modemd %s\\n" "$*" >> "$LG_TEST_CALLS"\n'
+                'printf "dial.ifname=wwan0\\ndial.v4_addr=10.1.0.2\\ndial.v4_prefix=29\\ndial.v4_gw=10.1.0.1\\ndial.mtu=1500\\ndial.v4_dns1=\\n"\n',
+                encoding="utf-8", newline="\n",
+            )
+            modemd_stub.chmod(0o755)
+            ip_stub = stubs / "ip"
+            ip_stub.write_text('#!/bin/sh\nexit 0\n', encoding="utf-8", newline="\n")
+            ip_stub.chmod(0o755)
+
+            sys_net = tmp / "sys_net"
+            (sys_net / "wwan0").mkdir(parents=True)
+            (sys_net / "wwan0" / "flags").write_text("0x1\n", encoding="utf-8")
+            run_dir = tmp / "run"
+            log_dir = tmp / "logs"
+            mlog = log_dir / "modem-up.log"
+            conf = tmp / "modem.conf"
+            conf.write_text("apn=test.apn\nip_type=1\n", encoding="utf-8", newline="\n")
+
+            env = os.environ.copy()
+            env.update({
+                "PATH": f"{msys_path(stubs)}:{env.get('PATH', '/usr/bin:/bin')}",
+                "LG_RUN_DIR": msys_path(run_dir),
+                "LG_LOG_DIR": msys_path(log_dir),
+                "LG_MODEM_LOG": msys_path(mlog),
+                "LG_MODEM_CONF": msys_path(conf),
+                "LG_MODEMD": msys_path(modemd_stub),
+                "LG_SYS_NET": msys_path(sys_net),
+                "LG_SKIP_NVRAM_MOUNTS": "1",
+                "LG_SKIP_CCCI_BOOT": "1",
+                "LG_MODEM_SETTLE": "0",
+                "LG_TEST_CALLS": msys_path(calls),
+            })
+            r_up = subprocess.run([SH, msys_path(MODEM_UP)], env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(r_up.returncode, 0, r_up.stderr)
+            self.assertIn(f"--state-dir {msys_path(run_dir)}", calls.read_text(encoding="utf-8"))
+            self.assertTrue((run_dir / "wan.map").is_file())
+            self.assertTrue((run_dir / "modem.keep").is_file())
+
+            # LED controller mapping: down -> red; CSQ 20 -> green; CSQ 10 -> amber.
+            leds = tmp / "leds"
+            for name in ("green:5g", "amber:5g", "red:5g"):
+                (leds / name).mkdir(parents=True)
+                (leds / name / "brightness").write_text("0\n", encoding="utf-8")
+            led_env = os.environ.copy()
+            led_env.update({
+                "LG_LED_SYSFS": msys_path(leds),
+                "LG_SYS_NET": msys_path(sys_net),
+                "LG_MODEM_LOG": msys_path(mlog),
+                "LG_LED_ONCE": "1",
+            })
+            mlog.write_text("12:00:00 csq=+CSQ: 20,99\n", encoding="utf-8", newline="\n")
+            self.assertEqual(subprocess.run([SH, msys_path(LED_BIN)], env=led_env, capture_output=True, text=True, timeout=10).returncode, 0)
+            self.assertEqual((leds / "green:5g" / "brightness").read_text(encoding="utf-8").strip(), "1")
+            self.assertEqual((leds / "red:5g" / "brightness").read_text(encoding="utf-8").strip(), "0")
+
+            mlog.write_text("12:00:00 csq=+CSQ: 10,99\n", encoding="utf-8", newline="\n")
+            self.assertEqual(subprocess.run([SH, msys_path(LED_BIN)], env=led_env, capture_output=True, text=True, timeout=10).returncode, 0)
+            self.assertEqual((leds / "amber:5g" / "brightness").read_text(encoding="utf-8").strip(), "1")
+
+            (sys_net / "wwan0" / "flags").write_text("0x0\n", encoding="utf-8")
+            self.assertEqual(subprocess.run([SH, msys_path(LED_BIN)], env=led_env, capture_output=True, text=True, timeout=10).returncode, 0)
+            self.assertEqual((leds / "red:5g" / "brightness").read_text(encoding="utf-8").strip(), "1")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
