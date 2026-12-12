@@ -12,7 +12,7 @@ import sys  # noqa: E402
 
 sys.path.insert(0, str(sys_path_needed))
 
-import v5check  # noqa: E402
+import repocheck  # noqa: E402
 
 
 def git(repo, *args):
@@ -34,15 +34,15 @@ class TagStateTests(unittest.TestCase):
         git(self.repo, "tag", "v1.0.1")  # lightweight
 
     def test_annotated_tag_is_detected_as_unsigned(self):
-        exists, annotated, signed = v5check.tag_state("1.0.0", root=self.repo)
+        exists, annotated, signed = repocheck.tag_state("1.0.0", root=self.repo)
         self.assertEqual((exists, annotated, signed), (True, True, False))
 
     def test_lightweight_tag_is_not_annotated(self):
-        exists, annotated, signed = v5check.tag_state("1.0.1", root=self.repo)
+        exists, annotated, signed = repocheck.tag_state("1.0.1", root=self.repo)
         self.assertEqual((exists, annotated, signed), (True, False, False))
 
     def test_missing_tag_is_all_false(self):
-        self.assertEqual(v5check.tag_state("9.9.9", root=self.repo),
+        self.assertEqual(repocheck.tag_state("9.9.9", root=self.repo),
                          (False, False, False))
 
 
@@ -54,23 +54,23 @@ class VersionShapeTests(unittest.TestCase):
     """
 
     def test_a_six_passes_the_default_check(self):
-        self.assertIsNone(v5check.version_problem("6.0.0-alpha.3"))
+        self.assertIsNone(repocheck.version_problem("6.0.0-alpha.3"))
         # The charter's intermediate: a dev build sorts below the number it follows.
-        self.assertIsNone(v5check.version_problem("6.0.0-alpha.1.dev.1"))
-        self.assertLess(v5check.version_key("6.0.0-alpha.1.dev.1"),
-                        v5check.version_key("6.0.0-alpha.1"))
+        self.assertIsNone(repocheck.version_problem("6.0.0-alpha.1.dev.1"))
+        self.assertLess(repocheck.version_key("6.0.0-alpha.1.dev.1"),
+                        repocheck.version_key("6.0.0-alpha.1"))
 
     def test_a_six_is_refused_at_a_release(self):
-        problem = v5check.version_problem("6.0.0-alpha.3", release=True)
+        problem = repocheck.version_problem("6.0.0-alpha.3", release=True)
         self.assertIn("not a 5.x", problem)
 
     def test_a_five_passes_both(self):
-        self.assertIsNone(v5check.version_problem("5.0.0"))
-        self.assertIsNone(v5check.version_problem("5.0.0", release=True))
+        self.assertIsNone(repocheck.version_problem("5.0.0"))
+        self.assertIsNone(repocheck.version_problem("5.0.0", release=True))
 
     def test_a_malformed_version_is_refused_in_both(self):
-        self.assertIn("invalid semver", v5check.version_problem("6.0.0-alpha"))
-        self.assertIn("invalid semver", v5check.version_problem("v6.0.0", release=True))
+        self.assertIn("invalid semver", repocheck.version_problem("6.0.0-alpha"))
+        self.assertIn("invalid semver", repocheck.version_problem("v6.0.0", release=True))
 
 
 class TagSignatureTests(unittest.TestCase):
@@ -84,16 +84,16 @@ class TagSignatureTests(unittest.TestCase):
     def test_a_gpg_header_is_a_signature(self):
         raw = ("object abc\ntype commit\ntag v1\ntagger t 1 +0000\n\n"
                "gpgsig -----BEGIN PGP SIGNATURE-----\n xyz\n")
-        self.assertTrue(v5check.tag_is_signed(raw))
+        self.assertTrue(repocheck.tag_is_signed(raw))
 
     def test_an_ssh_signature_after_the_message_is_a_signature(self):
         raw = ("object abc\ntype commit\ntag v1\ntagger t 1 +0000\n\n"
                "the message\n-----BEGIN SSH SIGNATURE-----\nAAAA\n"
                "-----END SSH SIGNATURE-----\n")
-        self.assertTrue(v5check.tag_is_signed(raw))
+        self.assertTrue(repocheck.tag_is_signed(raw))
 
     def test_a_plain_annotated_tag_is_not_signed(self):
-        self.assertFalse(v5check.tag_is_signed(
+        self.assertFalse(repocheck.tag_is_signed(
             "object abc\ntype commit\ntag v1\n\njust a message\n"))
 
 
@@ -109,7 +109,7 @@ class ReleaseVersionsTests(unittest.TestCase):
                 "out/d.sq\t5.0.0-beta.1\trootfs\tp26\td\tbuild\t-\n",
                 encoding="utf-8",
             )
-            versions = v5check.release_versions(root=td)
+            versions = repocheck.release_versions(root=td)
             self.assertEqual(versions, ["5.0.0-beta.1"])
             self.assertNotIn("5.0.0-beta.1.dev.1", versions)
             self.assertNotIn("g18", versions)
@@ -132,17 +132,17 @@ class TagPolicyTests(unittest.TestCase):
         git(self.repo, "tag", "v1.0.1")  # lightweight
 
     def test_no_pre_charter_tags_are_grandfathered(self):
-        self.assertEqual(len(v5check.PRE_CHARTER_TAGS), 0)
-        self.assertIsNotNone(v5check.tag_problem("5.0.0-alpha.35", root=self.repo))
+        self.assertEqual(len(repocheck.PRE_CHARTER_TAGS), 0)
+        self.assertIsNotNone(repocheck.tag_problem("5.0.0-alpha.35", root=self.repo))
 
     def test_a_release_after_the_cut_off_must_be_signed(self):
-        self.assertIn("unsigned", v5check.tag_problem("1.0.0", root=self.repo))
+        self.assertIn("unsigned", repocheck.tag_problem("1.0.0", root=self.repo))
 
     def test_a_lightweight_tag_is_named_as_such(self):
-        self.assertIn("not annotated", v5check.tag_problem("1.0.1", root=self.repo))
+        self.assertIn("not annotated", repocheck.tag_problem("1.0.1", root=self.repo))
 
     def test_a_missing_tag_is_a_build_not_a_release(self):
-        self.assertIn("has no tag", v5check.tag_problem("9.9.9", root=self.repo))
+        self.assertIn("has no tag", repocheck.tag_problem("9.9.9", root=self.repo))
 
 
 def digest_of(data: bytes) -> str:
@@ -214,40 +214,40 @@ class ManifestTests(unittest.TestCase):
 
     def test_a_tag_whose_tree_carries_the_directory_passes(self):
         release_venue(self.repo)
-        self.assertIsNone(v5check.manifest_problem("5.1.0", root=self.repo))
+        self.assertIsNone(repocheck.manifest_problem("5.1.0", root=self.repo))
 
     def test_no_alpha_releases_without_directory_are_grandfathered(self):
-        self.assertEqual(len(v5check.PRE_MANIFEST_RELEASES), 0)
-        self.assertIsNotNone(v5check.manifest_problem("5.0.0-alpha.41", root=self.repo))
+        self.assertEqual(len(repocheck.PRE_MANIFEST_RELEASES), 0)
+        self.assertIsNotNone(repocheck.manifest_problem("5.0.0-alpha.41", root=self.repo))
 
     def test_a_tag_without_the_directory_is_not_a_release(self):
         self.assertIn("tag does not carry releases/9.9.9/manifest.json",
-                      v5check.manifest_problem("9.9.9", root=self.repo))
+                      repocheck.manifest_problem("9.9.9", root=self.repo))
 
     def test_a_beta_manifest_without_a_signature_is_refused(self):
         release_venue(self.repo, sign=False)
-        self.assertIn("manifest.json.sig", v5check.manifest_problem("5.1.0", root=self.repo))
+        self.assertIn("manifest.json.sig", repocheck.manifest_problem("5.1.0", root=self.repo))
 
     def test_a_tag_message_that_names_no_digest_is_refused(self):
         release_venue(self.repo, message="the release title, as the hand-made tags had it")
         self.assertIn("tag message does not name manifest sha256",
-                      v5check.manifest_problem("5.1.0", root=self.repo))
+                      repocheck.manifest_problem("5.1.0", root=self.repo))
 
     def test_a_manifest_that_disagrees_with_its_checksum_list_is_refused(self):
         release_venue(self.repo, manifest_edit=lambda m: m.update(manifest_sha256="0" * 64))
         self.assertIn("does not name the digest of its SHA256SUMS",
-                      v5check.manifest_problem("5.1.0", root=self.repo))
+                      repocheck.manifest_problem("5.1.0", root=self.repo))
 
     def test_a_manifest_that_hashes_what_the_tag_does_not_carry_is_refused(self):
         def wrong(m):
             m["artifacts"][0]["sha256"] = "0" * 64
         release_venue(self.repo, manifest_edit=wrong)
         self.assertIn("does not carry CHANGELOG.md as the manifest hashes it",
-                      v5check.manifest_problem("5.1.0", root=self.repo))
+                      repocheck.manifest_problem("5.1.0", root=self.repo))
 
     def test_a_manifest_of_another_version_is_refused(self):
         release_venue(self.repo, manifest_edit=lambda m: m.update(version="5.0.0"))
-        self.assertIn("names version '5.0.0'", v5check.manifest_problem("5.1.0", root=self.repo))
+        self.assertIn("names version '5.0.0'", repocheck.manifest_problem("5.1.0", root=self.repo))
 
 
 if __name__ == "__main__":

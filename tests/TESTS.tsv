@@ -2,7 +2,7 @@
 # The test ledger: one row per module under tests/unit/. Owned by
 # docs/reference/test-discipline.md. tier = loop | gate | contracts | nightly;
 # needs = what the venue must provide (a module may skip only on a need it names);
-# budget_s = the module's wall-time budget, set from a measurement (`v5t report`);
+# budget_s = the module's wall-time budget, set from a measurement (`lgt report`);
 # scope = docs when the module joins a document or a ledger to the tree (the docs job runs it).
 # A comment line `# <tier>_budget_s: N` is a tier's wall-clock budget.
 # loop_budget_s: 20
@@ -33,7 +33,7 @@ test_fsd_bootdiff	nightly	local-fsd-captures	11	-	Host tests for tools/devkit/fs
 test_fsd_ops	loop	-	2	-	The v5mdfs daemon's 0x1017/0x1021 replies and seek arms, driven through the C harness; this module holds the runner join.
 test_fsd_replay	loop	pty	2	-	Host tests for tools/devkit/fsd_replay.py.
 test_fsd_replay_live	gate	cc,pty	19	-	The committed traces, replayed against a freshly built daemon.
-test_gates_refuse_empty	loop	-	4	-	hygiene, keycheck and v5check refuse a tracked set git cannot list or that holds nothing, naming which cause.
+test_gates_refuse_empty	loop	-	4	-	hygiene, keycheck and repocheck refuse a tracked set git cannot list or that holds nothing, naming which cause.
 test_governance	gate	-	2	docs	The two rules added after the 2026-11-16 doc-drift audit.
 test_hw_surface_c	loop	cc	2	-	Host unit test for the hardware-surface cores: v5led's panel policy
 test_kernel_patches	loop	-	2	-	Every kernel patch is well formed and applies with plain -p1.
@@ -65,13 +65,13 @@ test_toollint	loop	-	2	-	Host unit tests for tools/check/toollint.py.
 test_tripbackup	loop	-	6	-	The round-trip backup reproduces every partition byte for byte, fails closed on a digest mismatch, and a settings restore refuses another box (ADR-0051).
 test_v5trip	loop	sh	4	-	v5trip.py - unified Stock <-> V5 gates, bundle extraction, SSH key staging, trigger modes, clean factory restore, and simulated raw-shell hop 1 (ADR-0051).
 test_tree_modes	loop	git	2	-	-
-test_v5check_tags	gate	-	2	docs	Charter 5.3 needs to see both signature shapes, and only one was read.
+test_repocheck_tags	gate	-	2	docs	Charter 5.3 needs to see both signature shapes, and only one was read.
 test_release	gate	-	8	-	Charter 5.3 end to end in a throwaway repository: the manifest directory, the refusals, and a signed tag both halves of the gate accept.
 test_refcheck	loop	-	6	docs	tools/check/refcheck.py - a path named outside docs/ that is gone is refused with file and line, the two release/5.0 exceptions are not judged, and a tree git cannot list is refused.
-test_v5modemd_c	loop	cc	2	-	Host unit test for v5modemd: the supervised-redial decision.
-test_v5t	loop	git	7	docs	v5t and the runner: a module without a tier is refused, a skip needs a need, a budget bites on the workstation and is only reported where the run says so (CI judges no wall time); the Windows hand-off reads a talkative stderr while it reads stdout and keeps every line but the launcher's notice; doctor names a _local/ directory the layout page does not register
-test_v5fan_c	loop	cc	2	-	v5fan: the fan ladder's decision - every level, the hysteresis, no reading, silent, the duties.
-test_v5fan_stage	gate	cc	8	-	v5fan with the real binary on a fake sysfs - the tach fan found by name, every duty read back, the two measured top levels, the boot speed back on a clean stop.
+test_lg6151m_modemd_c	loop	cc	2	-	Host unit test for v5modemd: the supervised-redial decision.
+test_lgt	loop	git	7	docs	lgt and the runner: a module without a tier is refused, a skip needs a need, a budget bites on the workstation and is only reported where the run says so (CI judges no wall time); the Windows hand-off reads a talkative stderr while it reads stdout and keeps every line but the launcher's notice; doctor names a _local/ directory the layout page does not register
+test_lg6151m_fan_c	loop	cc	2	-	v5fan: the fan ladder's decision - every level, the hysteresis, no reading, silent, the duties.
+test_lg6151m_fan_stage	gate	cc	8	-	v5fan with the real binary on a fake sysfs - the tach fan found by name, every duty read back, the two measured top levels, the boot speed back on a clean stop.
 test_verify_release	loop	-	2	-	tools/verify_release.py - the manifest signature and the artifact hashes; a tampered file, a tampered manifest and a missing signature are refused (ADR-0058).
 test_fetch_inputs	loop	-	2	-	tools/build/fetch_inputs.py - a matching baseline installs, a wrong hash or a foreign local file is refused before anything lands, and an unpinned toolchain row is refused.
 test_unit_run	loop	-	2	-	tools/check/unit_run.py - a module that overruns its deadline is reported, not raised.

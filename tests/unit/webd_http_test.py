@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v5webd over real sockets: a venue, a credential, a login, and a fault or two.
 
-Run in the proving venue (tools/test/v5t.py finds it):
+Run in the proving venue (tools/test/lgt.py finds it):
 
     python3 tests/unit/webd_http_test.py /path/to/v5webd [--skip-realtime]
 
@@ -751,7 +751,7 @@ def main() -> int:
             serve_file = slow_root / "web.serve"
             check(serve_file.exists(), "the serve-liveness file exists once the loop turns")
             mtime0 = serve_file.stat().st_mtime if serve_file.exists() else 0
-            time.sleep(6.5)  # v5t: clock-ok the serve loop's own five-second touch, being watched
+            time.sleep(6.5)  # lgt: clock-ok the serve loop's own five-second touch, being watched
             mtime1 = serve_file.stat().st_mtime if serve_file.exists() else 0
             check(mtime1 > mtime0, "and the poll loop keeps touching it (web.serve, ADR-0034)",
                   "%.3f -> %.3f" % (mtime0, mtime1))

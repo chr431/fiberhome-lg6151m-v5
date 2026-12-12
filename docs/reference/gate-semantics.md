@@ -72,7 +72,7 @@ this page is where that phrase's consequence is stated once.
 - **Venue gates** are only as good as their declared needs: a module that
   skipped is visible (the runner counts it and refuses a skip without an
   unmet need in [tests/TESTS.tsv](../../tests/TESTS.tsv)), but it is not proof.
-- **A tier sees what it runs.** `v5t`, the loop, does not run the gate's
+- **A tier sees what it runs.** `lgt`, the loop, does not run the gate's
   two whole-tree scans, the recorded-boot replay, the document joins or one
   real-time scenario; a green loop says the change is probably right, never
   that it may merge. What each tier holds is

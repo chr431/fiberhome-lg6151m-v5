@@ -100,7 +100,7 @@ baseline makes the declared inputs installable, not built here.
 ## 6. Rules that were unclear in the dev.1 round
 
 - **Gate mode.** `make check` enforces per-module budgets on the workstation;
-  CI runs `V5_BUDGET=report`. A WSL host can exceed a 2 s budget while every
+  CI runs `LG_BUDGET=report`. A WSL host can exceed a 2 s budget while every
   test passes; record the measurement and either raise the budget or use the
   CI mode, do not ignore a red gate.
 - **Test ledger.** Every `tests/unit/*.py` needs a row in

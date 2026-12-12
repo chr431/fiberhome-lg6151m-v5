@@ -199,7 +199,7 @@ def venue_needs(root: Path = ROOT) -> dict[str, bool]:
 
     cc = bool(os.environ.get("CC")) or any(shutil.which(n) for n in ("cc", "gcc", "clang"))
     if os.name == "nt":
-        # Windows native is not a proving venue (`v5t` moves the run to WSL);
+        # Windows native is not a proving venue (`lgt` moves the run to WSL);
         # the answer stays honest about where a C suite would have gone.
         cc = cc or shutil.which("wsl") is not None or shutil.which("wsl.exe") is not None
     try:
@@ -260,7 +260,7 @@ def venue_needs(root: Path = ROOT) -> dict[str, bool]:
         import tempfile
 
         try:
-            with tempfile.TemporaryDirectory(prefix="v5t-asan-") as where:
+            with tempfile.TemporaryDirectory(prefix="lgt-asan-") as where:
                 exe = os.path.join(where, "probe")
                 built = subprocess.run(
                     [os.environ.get("CC") or "cc", "-fsanitize=address", "-x", "c", "-o", exe, "-"],
@@ -282,8 +282,8 @@ def venue_needs(root: Path = ROOT) -> dict[str, bool]:
         and shutil.which("mksquashfs") is not None,
         "pillow": importlib.util.find_spec("PIL") is not None,
         "cryptography": importlib.util.find_spec("cryptography") is not None,
-        "cross": os.environ.get("V5_CROSS_CC", "") != "",
-        "wsl-build": os.environ.get("V5_RUN_WSL_BUILDS") == "1",
+        "cross": os.environ.get("LG_CROSS_CC", "") != "",
+        "wsl-build": os.environ.get("LG_RUN_WSL_BUILDS") == "1",
         **{need: all((root / "_local" / rel).exists() for rel in rels)
            for need, rels in LOCAL_ARTIFACTS.items()},
         "shellcheck": shutil.which("shellcheck") is not None,

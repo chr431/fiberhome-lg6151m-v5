@@ -108,10 +108,10 @@ class V6BuildFastTests(unittest.TestCase):
 
     def test_uses_single_source_dts_and_fail_closed_hardening(self) -> None:
         txt = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("--dts-only", txt)  # v5t: text-ok the board DT is composed by the prepare script, not copied here
-        self.assertIn("config-6.18-hardening.fragment", txt)  # v5t: text-ok hardening fragment gate contract in fast build script
-        self.assertIn("v6_image_audit.py", txt)  # v5t: text-ok mandatory post-build image audit hook
-        self.assertIn("LG_REPO_ROOT", txt)  # v5t: text-ok repo root override env var contract
+        self.assertIn("--dts-only", txt)  # lgt: text-ok the board DT is composed by the prepare script, not copied here
+        self.assertIn("config-6.18-hardening.fragment", txt)  # lgt: text-ok hardening fragment gate contract in fast build script
+        self.assertIn("v6_image_audit.py", txt)  # lgt: text-ok mandatory post-build image audit hook
+        self.assertIn("LG_REPO_ROOT", txt)  # lgt: text-ok repo root override env var contract
 
 
 if __name__ == "__main__":

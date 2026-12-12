@@ -28,7 +28,7 @@ The vendor binary was 141,608 B of `iw` 1.0 plus 67,992 B of `libnl-tiny`,
 staged by `tools/build/wifi_overlay.py` on a recorded
 exception. It was the largest single line in
 [the hardware audit](../archive/reference/hardware-driver-gaps.md) section 4: a GPL
-binary inside a source-first image, not covered by any gate, because `v5check`
+binary inside a source-first image, not covered by any gate, because `repocheck`
 reads this repository and never an image.
 
 ## The replacement

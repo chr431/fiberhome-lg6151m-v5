@@ -192,12 +192,12 @@ WSL_FALLBACK = "Ubuntu-24.04"
 def wsl_distro() -> str:
     """The distribution the bundle tools run in.
 
-    `V5_WSL_DISTRO` wins. Otherwise the first registered distribution, because
+    `LG_WSL_DISTRO` wins. Otherwise the first registered distribution, because
     hardcoding `Ubuntu-24.04` made the bundle step die on any other workstation
     (audit W9.4); the literal is only the last resort for a host where wsl.exe
     cannot be asked - a Linux host never calls this.
     """
-    env = os.environ.get("V5_WSL_DISTRO")
+    env = os.environ.get("LG_WSL_DISTRO")
     if env:
         return env
     try:
@@ -213,7 +213,7 @@ def wsl_distro() -> str:
 
 
 # Kept for callers that read the resolved name at import time.
-WSL_DISTRO = os.environ.get("V5_WSL_DISTRO", WSL_FALLBACK)
+WSL_DISTRO = os.environ.get("LG_WSL_DISTRO", WSL_FALLBACK)
 
 
 def _platform(windows, root):

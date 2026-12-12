@@ -142,7 +142,7 @@ it. Closed by adding `busybox-1.36.1` to `sources.lock` (upstream tarball,
 `GPL-2.0` - BusyBox's `LICENSE` is 2.0 only) and a `busybox-1.36.1` row to
 `packages/cve-components.tsv` (`Debian:13/busybox`). With the subsequent
 pinning of `libmnl-1.0.5`, `libnftnl-1.3.2`, and `libnl-3.7.0`, `sources.lock`,
-`make sbom`, and `v5check` all track 24 packages.
+`make sbom`, and `repocheck` all track 24 packages.
 
 **P1-3 - one row, two licences (record closed 2026-12-09; policy open).** The
 `openwrt-mt6990` row labelled the whole codeload tarball GPL-2.0. The tarball is

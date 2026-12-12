@@ -65,14 +65,14 @@ PRELUDE = r'''
 # --- the venue's host tools ------------------------------------------------
 # Every stub answers the call shape the script uses and records the argv it
 # was handed, so a test judges what was asked for.
-rec() { printf '%s\n' "$*" >> "$V5T_EV"; }
+rec() { printf '%s\n' "$*" >> "$LGT_EV"; }
 
 # The clock is a file: `date` reads it, `sleep` advances it, so no test waits
 # a real second and the script's own window arithmetic still adds up.
-date() { cat "$V5T_CLOCK"; }
+date() { cat "$LGT_CLOCK"; }
 sleep() {
-    c=$(cat "$V5T_CLOCK")
-    printf '%s\n' "$((c + ${1:-0}))" > "$V5T_CLOCK"
+    c=$(cat "$LGT_CLOCK")
+    printf '%s\n' "$((c + ${1:-0}))" > "$LGT_CLOCK"
     # A device daemon outlives the line that started it; the venue's daemons
     # are one-shot recorders, so the next settle point collects them and the
     # event file is complete before the script reads the process table.
@@ -80,10 +80,10 @@ sleep() {
     # The log guard is the one loop that never returns, and nothing on the box
     # waits for it either: the venue stops it here (the script has just
     # published its pid) instead of hanging an `wait` on it forever.
-    g=$(cat "$V5T_GUARD_PID" 2>/dev/null)
+    g=$(cat "$LGT_GUARD_PID" 2>/dev/null)
     if [ -n "$g" ]; then
         command kill -9 "$g" 2>/dev/null
-        command rm -f "$V5T_GUARD_PID" 2>/dev/null
+        command rm -f "$LGT_GUARD_PID" 2>/dev/null
     fi
     wait
     return 0
@@ -106,7 +106,7 @@ pidof() {
     rec "pidof $1"
     while IFS= read -r n; do
         if [ "$n" = "$1" ]; then printf '%s\n' "$$"; return 0; fi
-    done < "$V5T_RUNNING" 2>/dev/null
+    done < "$LGT_RUNNING" 2>/dev/null
     return 1
 }
 # The guard's pid is the one process a boot chain asks about; the venue has no
@@ -132,18 +132,18 @@ umount() { rec "umount $*"; return 0; }
 # root, and /dev/block or /mnt/vendor must not appear on the host.
 mkdir() {
     case "$*" in
-        *"$V5T_ROOT"*) command mkdir "$@" ;;
+        *"$LGT_ROOT"*) command mkdir "$@" ;;
         *) rec "mkdir $*" ;;
     esac
 }
 # grep answers the mount counts the device's /proc/mounts would: the four
 # NVRAM views plus the modem configuration databases this boot mounted
-# (V5T_MCF_MOUNTED, two unless a test takes one away); everything else (the
+# (LGT_MCF_MOUNTED, two unless a test takes one away); everything else (the
 # CGDCONT capture's `grep -v '^$'`) is the real thing.
 grep() {
     case "$*" in
-        *"/mnt/vendor/mdota"*"/proc/mounts"*) printf '%s\n' "${V5T_MCF_MOUNTED:-2}"; return 0 ;;
-        *"/proc/mounts"*) printf '%s\n' "$((4 + ${V5T_MCF_MOUNTED:-2}))"; return 0 ;;
+        *"/mnt/vendor/mdota"*"/proc/mounts"*) printf '%s\n' "${LGT_MCF_MOUNTED:-2}"; return 0 ;;
+        *"/proc/mounts"*) printf '%s\n' "$((4 + ${LGT_MCF_MOUNTED:-2}))"; return 0 ;;
     esac
     command grep "$@"
 }
@@ -153,27 +153,27 @@ grep() {
 
 MODEMD_STUB = r'''#!/bin/sh
 # lg6151m-modemd, in the only form a host can have: record the argv, answer the one
-# question asked. The dial fails while the counter is under V5T_DIAL_FAILS.
+# question asked. The dial fails while the counter is under LGT_DIAL_FAILS.
 a=
 for x in "$@"; do a="$a[$x]"; done
-printf '%s\n' "modemd $a" >> "$V5T_EV"
+printf '%s\n' "modemd $a" >> "$LGT_EV"
 case " $* " in
     *" --query at "*)
         case " $* " in
-            *AT+CGDCONT*) printf '%s\n' "$V5T_CGDCONT" | sed -n 's/^/at.rsp=/p' ;;
+            *AT+CGDCONT*) printf '%s\n' "$LGT_CGDCONT" | sed -n 's/^/at.rsp=/p' ;;
             *AT+CSQ*) printf 'at.rsp=+CSQ: 20,99\n' ;;
             *) printf 'at.rsp=OK\n' ;;
         esac
         ;;
     *" --dial "*)
-        n=$(cat "$V5T_DIALS" 2>/dev/null || echo 0)
+        n=$(cat "$LGT_DIALS" 2>/dev/null || echo 0)
         n=$((n + 1))
-        printf '%s\n' "$n" > "$V5T_DIALS"
-        if [ "$n" -le "$V5T_DIAL_FAILS" ]; then
+        printf '%s\n' "$n" > "$LGT_DIALS"
+        if [ "$n" -le "$LGT_DIAL_FAILS" ]; then
             printf 'dial.error=refused\n'
             exit 3
         fi
-        printf '%s\n' "$V5T_PLAN"
+        printf '%s\n' "$LGT_PLAN"
         ;;
 esac
 exit 0
@@ -185,8 +185,8 @@ DAEMON_STUB = r'''#!/bin/sh
 # where the binary starts and dies without ever announcing itself.
 a=
 for x in "$@"; do a="$a[$x]"; done
-printf '%s\n' "started @@NAME@@$a" >> "$V5T_EV"
-printf '%s\n' "@@NAME@@" >> "$V5T_RUNNING"
+printf '%s\n' "started @@NAME@@$a" >> "$LGT_EV"
+printf '%s\n' "@@NAME@@" >> "$LGT_RUNNING"
 exit 0
 '''
 
@@ -195,22 +195,22 @@ CRASHED_STUB = r'''#!/bin/sh
 # cannot keep its daemon alive looks like to the boot path.
 a=
 for x in "$@"; do a="$a[$x]"; done
-printf '%s\n' "started @@NAME@@$a" >> "$V5T_EV"
+printf '%s\n' "started @@NAME@@$a" >> "$LGT_EV"
 exit 0
 '''
 
 NVRAM_STUB = r'''#!/bin/sh
 a=
 for x in "$@"; do a="$a[$x]"; done
-printf '%s\n' "nvram$a" >> "$V5T_EV"
-exit "$V5T_NVRAM_RC"
+printf '%s\n' "nvram$a" >> "$LGT_EV"
+exit "$LGT_NVRAM_RC"
 '''
 
 MDBOOT_STUB = r'''#!/bin/sh
 a=
 for x in "$@"; do a="$a[$x]"; done
-printf '%s\n' "mdboot$a" >> "$V5T_EV"
-printf 'lg6151m-mdboot\n' >> "$V5T_RUNNING"
+printf '%s\n' "mdboot$a" >> "$LGT_EV"
+printf 'lg6151m-mdboot\n' >> "$LGT_RUNNING"
 exit 0
 '''
 
@@ -344,16 +344,16 @@ class Venue:
         setting cannot decide a verdict."""
         full = {k: v for k, v in os.environ.items() if not k.startswith("V5")}
         full.update({
-            "V5T_EV": self.ev.as_posix(),
-            "V5T_CLOCK": self.clock.as_posix(),
-            "V5T_RUNNING": self.running_path.as_posix(),
-            "V5T_DIALS": self.dials_path.as_posix(),
-            "V5T_ROOT": self.root.as_posix(),
-            "V5T_GUARD_PID": (self.run_dir / "modem.logguard.pid").as_posix(),
-            "V5T_PLAN": plan,
-            "V5T_DIAL_FAILS": str(dial_fails),
-            "V5T_CGDCONT": cgdcnt,
-            "V5T_NVRAM_RC": "0",
+            "LGT_EV": self.ev.as_posix(),
+            "LGT_CLOCK": self.clock.as_posix(),
+            "LGT_RUNNING": self.running_path.as_posix(),
+            "LGT_DIALS": self.dials_path.as_posix(),
+            "LGT_ROOT": self.root.as_posix(),
+            "LGT_GUARD_PID": (self.run_dir / "modem.logguard.pid").as_posix(),
+            "LGT_PLAN": plan,
+            "LGT_DIAL_FAILS": str(dial_fails),
+            "LGT_CGDCONT": cgdcnt,
+            "LGT_NVRAM_RC": "0",
             "LG_MODEM_DIR": self.modem.as_posix(),
             "LG_MODEMD": (self.bin / "lg6151m-modemd").as_posix(),
             "LG_MDBOOT": (self.bin / "lg6151m-mdboot").as_posix(),
@@ -653,7 +653,7 @@ class ModemUpScriptTest(VenueTest):
         v = self.venue()
         v.conf("apn=synthetic.op\n")
         v.netdev("ccmni0")
-        result = v.run(env={"V5T_MCF_MOUNTED": "1"})
+        result = v.run(env={"LGT_MCF_MOUNTED": "1"})
         self.assertEqual(result.returncode, self.happy()[1].returncode, result.stderr)
         self.assertTrue(v.said("views=5 mcf=1"), v.says())
         self.assertTrue(v.said("configuration databases (mcf1, mcf2) not mounted"), v.says())
@@ -1436,7 +1436,7 @@ class LogBudgetTest(unittest.TestCase):
 
     def _run(self, program, extra=None):
         env = {k: v for k, v in dict(os.environ).items() if not k.startswith("V5_")}
-        env["V5T_EV"] = (self.tmp / "events").as_posix()
+        env["LGT_EV"] = (self.tmp / "events").as_posix()
         env.update(extra or {})
         return subprocess.run(["sh", "-c", program], capture_output=True, text=True,
                               env=env, check=False)
@@ -1465,13 +1465,13 @@ class LogBudgetTest(unittest.TestCase):
         """The loop names the three daemon logs, one iteration at a time."""
         program = "\n".join([
             self._section(),
-            'trim_log() { printf \'trim %s\\n\' "$1" >> "$V5T_EV"; }',
-            'sleep() { n=$(cat "$V5T_N" 2>/dev/null || echo 0); n=$((n + 1));'
-            ' printf \'%s\\n\' "$n" > "$V5T_N"; [ "$n" -gt 1 ] && exit 0; return 0; }',
+            'trim_log() { printf \'trim %s\\n\' "$1" >> "$LGT_EV"; }',
+            'sleep() { n=$(cat "$LGT_N" 2>/dev/null || echo 0); n=$((n + 1));'
+            ' printf \'%s\\n\' "$n" > "$LGT_N"; [ "$n" -gt 1 ] && exit 0; return 0; }',
             "( log_guard )",
             "echo done",
         ])
-        done = self._run(program, {"V5T_N": (self.tmp / "n").as_posix()})
+        done = self._run(program, {"LGT_N": (self.tmp / "n").as_posix()})
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("done", done.stdout)
         guarded = [l.split(" ", 1)[1] for l in
@@ -1492,11 +1492,11 @@ class LogBudgetTest(unittest.TestCase):
         pid_file.parent.mkdir(parents=True)
         program = "\n".join([
             "say() { echo \"$*\"; }",
-            # The venue's process table: V5T_ALIVE says the recorded pid is a
+            # The venue's process table: LGT_ALIVE says the recorded pid is a
             # live process, which is what the second boot has to notice.
-            'kill() { [ -n "${V5T_ALIVE:-}" ] && return 0; return 1; }',
+            'kill() { [ -n "${LGT_ALIVE:-}" ] && return 0; return 1; }',
             self._section(),
-            'log_guard() { printf \'guard\\n\' >> "$V5T_EV"; }',
+            'log_guard() { printf \'guard\\n\' >> "$LGT_EV"; }',
             self._guard().replace("/run/", (self.tmp / "run").as_posix() + "/"),
         ])
         done = self._run(program, {"LG_LOG_EVERY": "7"})
@@ -1505,7 +1505,7 @@ class LogBudgetTest(unittest.TestCase):
         self.assertIn("check every 7s", done.stdout)
         pid = pid_file.read_text(encoding="utf-8").strip()
         self.assertRegex(pid, r"^\d+$", "the boot chain publishes the guard's pid")
-        second = self._run(program, {"V5T_ALIVE": "1", "LG_LOG_EVERY": "7"})
+        second = self._run(program, {"LGT_ALIVE": "1", "LG_LOG_EVERY": "7"})
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertIn("log guard already up pid %s" % pid, second.stdout)
 
@@ -1536,9 +1536,9 @@ class BootCheckWindowTest(unittest.TestCase):
     def _block(self, ip_stub=None, ping_stub=None):
         tail = self.text.split(self.WINDOW_START, 1)[1]
         if ip_stub is None:
-            ip_stub = 'ip() { printf \'ip %s\\n\' "$*" >> "$V5T_EV"; return 0; }'
+            ip_stub = 'ip() { printf \'ip %s\\n\' "$*" >> "$LGT_EV"; return 0; }'
         if ping_stub is None:
-            ping_stub = ('ping() { printf \'ping %s\\n\' "$*" >> "$V5T_EV";'
+            ping_stub = ('ping() { printf \'ping %s\\n\' "$*" >> "$LGT_EV";'
                          ' P=$(cat "$PINGFILE"); P=$((P + 1)); echo "$P" > "$PINGFILE";'
                          ' [ "$P" -gt "$PING_OK_AFTER" ]; }')
         return "\n".join([
@@ -1556,7 +1556,7 @@ class BootCheckWindowTest(unittest.TestCase):
             # test reach the end of the default window in one round; the
             # script's arithmetic (`left = end - now`) is unchanged either way.
             'sleep() { C=$(cat "$CLOCKFILE");'
-            ' C=$((C + ${1:-0} * ${V5T_CLOCK_SCALE:-1})); echo "$C" > "$CLOCKFILE"; }',
+            ' C=$((C + ${1:-0} * ${LGT_CLOCK_SCALE:-1})); echo "$C" > "$CLOCKFILE"; }',
             ping_stub,
             'echo 1000 > "$CLOCKFILE"; echo 0 > "$PINGFILE"',
             # The window detaches, so the shell that forked it is gone before
@@ -1565,7 +1565,7 @@ class BootCheckWindowTest(unittest.TestCase):
             # only thing that ends a harness whose test is gone, and it has to
             # be the whole group: `command` reaches the host's sleep and kill,
             # not the stubs, and `$$` is the group the harness was started in.
-            '( command sleep "$V5T_BOUND"; command kill -9 -$$ )'
+            '( command sleep "$LGT_BOUND"; command kill -9 -$$ )'
             ' >/dev/null 2>&1 &',
             self.WINDOW_START + tail,
         ])
@@ -1577,9 +1577,9 @@ class BootCheckWindowTest(unittest.TestCase):
             "PING_OK_AFTER": str(ok_after),
             "CLOCKFILE": (self.tmp / "clock").as_posix(),
             "PINGFILE": (self.tmp / "pings").as_posix(),
-            "V5T_EV": (self.tmp / "events").as_posix(),
-            "V5T_CLOCK_SCALE": str(scale),
-            "V5T_BOUND": str(self.BOUND),
+            "LGT_EV": (self.tmp / "events").as_posix(),
+            "LGT_CLOCK_SCALE": str(scale),
+            "LGT_BOUND": str(self.BOUND),
         })
         if block:
             env["LG_MODEM_BLOCK"] = "1"
@@ -1705,7 +1705,7 @@ class BootCheckWindowTest(unittest.TestCase):
         """The refusal is seen and said, and the subnet-side gateway is next."""
         # `ip route replace default via <gw> dev <if> onlink`: the gateway is
         # the fifth word, and the stub refuses exactly the soak boot's shape.
-        refuses_first = ('ip() { printf \'ip %s\\n\' "$*" >> "$V5T_EV";'
+        refuses_first = ('ip() { printf \'ip %s\\n\' "$*" >> "$LGT_EV";'
                          ' [ "$5" != "$REFUSE" ]; }')
         rc, lines = self._run(wait=60, ok_after=0, ip_stub=refuses_first,
                               extra_env={"REFUSE": "10.0.0.1"})

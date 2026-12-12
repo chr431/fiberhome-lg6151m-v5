@@ -226,7 +226,7 @@ class V6PrepareTreeTests(unittest.TestCase):
         bad = subprocess.run([sys.executable, "-c", py_code, str(cfg), str(bad_frag), "apply"],
                              capture_output=True, text=True)
         self.assertNotEqual(bad.returncode, 0)
-        self.assertIn("config conflict on CONFIG_FOO", bad.stderr)  # v5t: text-ok runtime stderr of extracted conflict checker subprocess
+        self.assertIn("config conflict on CONFIG_FOO", bad.stderr)  # lgt: text-ok runtime stderr of extracted conflict checker subprocess
 
 
 if __name__ == "__main__":

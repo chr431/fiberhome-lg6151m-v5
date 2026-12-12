@@ -509,9 +509,9 @@ def main() -> int:
     if errors:
         for error in errors:
             print(f"ERROR {error}")
-        print(f"v5check: FAIL ({len(errors)} errors)")
+        print(f"repocheck: FAIL ({len(errors)} errors)")
         return 1
-    print(f"v5check: OK (version {version}, {len(sources)} sources, {len(firmware)} firmware,"
+    print(f"repocheck: OK (version {version}, {len(sources)} sources, {len(firmware)} firmware,"
           f" {len(toolchain)} toolchain, {len(generations)} kernel generations)")
     return 0
 

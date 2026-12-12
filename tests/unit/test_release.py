@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "tools" / "build"))
 import release  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tools" / "check"))
-import v5check  # noqa: E402
+import repocheck  # noqa: E402
 
 VERSION = "5.1.0"
 # Every git call in the venue carries its own identity and keeps the bytes it
@@ -161,9 +161,9 @@ class ReleaseTests(unittest.TestCase):
         with mock.patch.object(release, "ROOT", self.repo), \
                 contextlib.redirect_stdout(io.StringIO()):
             release.sign_tag("v" + VERSION, "test", digest, str(self.release_key))
-        self.assertEqual(v5check.tag_state(VERSION, root=self.repo), (True, True, True))
-        self.assertIsNone(v5check.tag_problem(VERSION, root=self.repo))
-        self.assertIsNone(v5check.manifest_problem(VERSION, root=self.repo))
+        self.assertEqual(repocheck.tag_state(VERSION, root=self.repo), (True, True, True))
+        self.assertIsNone(repocheck.tag_problem(VERSION, root=self.repo))
+        self.assertIsNone(repocheck.manifest_problem(VERSION, root=self.repo))
 
     def test_v6_release_cut_with_sysupgrade_and_audit(self):
         v6_ver = "6.0.0-alpha.1"

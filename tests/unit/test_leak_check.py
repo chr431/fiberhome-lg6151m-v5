@@ -135,7 +135,7 @@ class MakefileFlagTests(unittest.TestCase):
     def make_leak(self, require_terms: bool) -> subprocess.CompletedProcess:
         """`make leak` in the venue, with the parent gate's variables removed.
 
-        v5t runs the suite through make and passes LEAK_TERMS_FILE for the
+        lgt runs the suite through make and passes LEAK_TERMS_FILE for the
         real tree; a venue that inherited it would read the maintainer's
         terms file and prove nothing about the flag.
         """

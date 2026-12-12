@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v5t - the test front door: one venue, four tiers, a budget.
+"""lgt - the test front door: one venue, four tiers, a budget.
 
 The discipline is docs/reference/test-discipline.md (ADR-0045); this is its
 door. Started from any shell, it finds the proving venue by itself:
@@ -17,21 +17,21 @@ clone of its own (fast, and it never writes to the source repository), the
 modes git says the files have (9p reports 777 for all of them) and a symlink
 to the source's `_local/`.
 
-usage: v5t [loop|gate|contracts|nightly|unit|doctor|report|lint|sync] [options]
-       v5t                       the loop: the cheap gates, then tier `loop`
-       v5t gate                  `make check`, then the contracts
-       v5t contracts             the real-time contract scenarios alone
-       v5t nightly               the gate, then the contracts and the nightly tier
-       v5t unit test_a test_b    only these modules, whatever their tier
-       v5t doctor                what this venue is, and what it can prove
-       v5t report                per-module wall times, the critical path, budgets
-       v5t lint                  the discipline's mechanical checks, with the audit table
-       v5t lint --report         the same table, but it does not fail
-       v5t sync                  mirror the tree and stop
+usage: lgt [loop|gate|contracts|nightly|unit|doctor|report|lint|sync] [options]
+       lgt                       the loop: the cheap gates, then tier `loop`
+       lgt gate                  `make check`, then the contracts
+       lgt contracts             the real-time contract scenarios alone
+       lgt nightly               the gate, then the contracts and the nightly tier
+       lgt unit test_a test_b    only these modules, whatever their tier
+       lgt doctor                what this venue is, and what it can prove
+       lgt report                per-module wall times, the critical path, budgets
+       lgt lint                  the discipline's mechanical checks, with the audit table
+       lgt lint --report         the same table, but it does not fail
+       lgt sync                  mirror the tree and stop
 options: --jobs N  --tiers a,b  --budget enforce|report  --list  --no-mirror
          --write-budgets (report)  -v
-       The budget mode is the flag's, else the run's V5_BUDGET, else enforce:
-       CI sets V5_BUDGET=report and judges no wall time (ADR-0045, amended
+       The budget mode is the flag's, else the run's LG_BUDGET, else enforce:
+       CI sets LG_BUDGET=report and judges no wall time (ADR-0045, amended
        2026-12-01) - the budget is the workstation's tripwire.
 """
 from __future__ import annotations
@@ -105,7 +105,7 @@ def git_step(*args: str) -> None:
     proc = subprocess.run(["git", *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE)
     if proc.returncode != 0:
-        raise SystemExit("v5t: git %s failed (%d)\n%s" % (
+        raise SystemExit("lgt: git %s failed (%d)\n%s" % (
             " ".join(args[:3]), proc.returncode, proc.stderr.decode("utf-8", "replace").strip()))
 
 
@@ -165,7 +165,7 @@ def _copy_tree(src: Path, dst: Path, names: list[str]) -> None:
             shutil.copyfile(src / name, dst / name)
 
 
-MANIFEST = "v5t-sync.manifest.json"  # what the last sync mirrored, under out/
+MANIFEST = "lgt-sync.manifest.json"  # what the last sync mirrored, under out/
 
 
 def sync_plan(src: Path) -> Path:
@@ -194,7 +194,7 @@ def sync_plan(src: Path) -> Path:
             previous = {}  # another run is advancing it right now: read everything again
     changed = [n for n, size_time in manifest.items() if previous.get(n) != size_time]
     (src / "out").mkdir(exist_ok=True)  # a fresh clone has no out/: it is gitignored
-    plan = src / "out" / ("v5t-sync.%d.plan.json" % os.getpid())
+    plan = src / "out" / ("lgt-sync.%d.plan.json" % os.getpid())
     plan.write_text(json.dumps({"head": git(src, "rev-parse", "HEAD").decode().strip(),
                                 "changed": changed, "manifest": manifest}),
                     encoding="utf-8", newline="\n")
@@ -210,7 +210,7 @@ def sync(src: Path, dst: Path, plan: dict | None = None) -> dict:
     which costs seconds (measured 2026-11-28: 3.0 s to stat 825 files).
     """
     if (src / ".git").is_file():
-        raise SystemExit("v5t: %s is a linked worktree; the mirror wants the repository "
+        raise SystemExit("lgt: %s is a linked worktree; the mirror wants the repository "
                          "that owns .git" % src)
     t_start = time.time()
     if plan:
@@ -314,14 +314,14 @@ def _mirrored(args: list[str], plan: dict | None, plan_file: Path | None,
         (src / "out" / MANIFEST).write_text(json.dumps(plan["manifest"], sort_keys=True),
                                             encoding="utf-8", newline="\n")
     detail = (" [git %.1f, copy %.1f, modes %.1f]"
-              % (stats["t_git"], stats["t_copy"], stats["t_modes"])) if os.environ.get("V5T_VERBOSE") else ""
-    say("v5t: mirrored %d files (%d read) %s %s in %.1fs%s%s"
+              % (stats["t_git"], stats["t_copy"], stats["t_modes"])) if os.environ.get("LGT_VERBOSE") else ""
+    say("lgt: mirrored %d files (%d read) %s %s in %.1fs%s%s"
         % (stats["files"], stats["copied"], "into" if stats["fresh"] else "to", dst,
            time.time() - t0, "" if stats["rsync"] else " (no rsync: the slow copy)", detail))
-    env = dict(os.environ, V5T_SOURCE=str(src), GIT_OPTIONAL_LOCKS="0")
-    rc = stream([sys.executable, str(dst / "tools" / "test" / "v5t.py"), *args], cwd=str(dst),
+    env = dict(os.environ, LGT_SOURCE=str(src), GIT_OPTIONAL_LOCKS="0")
+    rc = stream([sys.executable, str(dst / "tools" / "test" / "lgt.py"), *args], cwd=str(dst),
                 env=env, rewrite=(str(dst) + "/", str(src) + "/"))
-    try:  # the times belong to the source: `v5t report` reads them there
+    try:  # the times belong to the source: `lgt report` reads them there
         times = dst / "out" / "test-times.json"
         if times.is_file():
             (src / "out").mkdir(exist_ok=True)
@@ -380,7 +380,7 @@ def hand_off(proc: subprocess.Popen, rewrite: tuple[str, str] | None = None) -> 
     child that says more on stderr than the pipe holds blocks there, and a
     reader still waiting for the end of stdout waits forever (2026-12-04: the
     mirror's git fetch wrote 4 KB of refspec warnings, one pipe more than
-    wsl.exe's stderr holds, and `v5t` on the workstation hung with its output
+    wsl.exe's stderr holds, and `lgt` on the workstation hung with its output
     complete, or returned 1 after two lines).
     """
     assert proc.stdout is not None and proc.stderr is not None
@@ -399,13 +399,13 @@ def run_in_wsl(args: list[str]) -> int:
     """Windows-native Python is not a venue: WSL runs, this only passes output."""
     wsl = shutil.which("wsl") or shutil.which("wsl.exe")
     if not wsl:
-        say("v5t: Windows-native Python is not a proving venue, and wsl.exe was not found.\n"
+        say("lgt: Windows-native Python is not a proving venue, and wsl.exe was not found.\n"
             "      Run the tests under WSL/Linux: docs/reference/test-discipline.md.")
         return 2
-    say("v5t: started on Windows-native Python %s; the venue is WSL %s"
-        % (sys.version.split()[0], os.environ.get("V5_WSL_DISTRO", DEFAULT_DISTRO)))
-    cmd = [wsl, "-d", os.environ.get("V5_WSL_DISTRO", DEFAULT_DISTRO), "--", "python3",
-           to_wsl_path(ROOT / "tools" / "test" / "v5t.py"), *args]
+    say("lgt: started on Windows-native Python %s; the venue is WSL %s"
+        % (sys.version.split()[0], os.environ.get("LG_WSL_DISTRO", DEFAULT_DISTRO)))
+    cmd = [wsl, "-d", os.environ.get("LG_WSL_DISTRO", DEFAULT_DISTRO), "--", "python3",
+           to_wsl_path(ROOT / "tools" / "test" / "lgt.py"), *args]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     mounted, windows = to_wsl_path(ROOT) + "/", to_windows_path(to_wsl_path(ROOT)) + "/"
     err = hand_off(proc, (mounted, windows))
@@ -418,7 +418,7 @@ def run_in_wsl(args: list[str]) -> int:
 
 def run_tier(command: str, args: argparse.Namespace) -> int:
     root = ROOT
-    source = Path(os.environ["V5T_SOURCE"]) if os.environ.get("V5T_SOURCE") else root
+    source = Path(os.environ["LGT_SOURCE"]) if os.environ.get("LGT_SOURCE") else root
     make = ["make", "-C", str(root)]
     terms = source / "_local" / "leak_terms.txt"
     if terms.is_file():  # the private terms never leave the source tree
@@ -498,10 +498,10 @@ def over_budget(wall: float, budget_name: str, args: argparse.Namespace) -> int:
     """Say what the run cost against its tier's budget; red when it is over."""
     budget = read_budgets(ROOT).get(budget_name)
     if budget is None:
-        say("v5t: %.1fs wall%s" % (wall, " (no budget set for this tier)" if args.verbose else ""))
+        say("lgt: %.1fs wall%s" % (wall, " (no budget set for this tier)" if args.verbose else ""))
         return 0
     over = wall > budget
-    say("v5t %s: %.1fs wall against the %s budget of %gs%s"
+    say("lgt %s: %.1fs wall against the %s budget of %gs%s"
         % (budget_name, wall, budget_name, budget, " - OVER" if over else ""))
     return 1 if over and args.budget == "enforce" else 0
 
@@ -532,14 +532,14 @@ def doctor() -> int:
     from _common import NEEDS, venue_needs
 
     root = ROOT
-    source = Path(os.environ["V5T_SOURCE"]) if os.environ.get("V5T_SOURCE") else root
+    source = Path(os.environ["LGT_SOURCE"]) if os.environ.get("LGT_SOURCE") else root
     problems: list[str] = []
-    say("v5t doctor - %s" % time.strftime("%Y-%m-%d %H:%M:%S"))
+    say("lgt doctor - %s" % time.strftime("%Y-%m-%d %H:%M:%S"))
     say("  venue      %s, %s" % (os.environ.get("WSL_DISTRO_NAME", "Linux"), sys.platform))
     say("  tree       %s%s" % (root, "  (a mirror of %s)" % source if root != source else ""))
     if root == source and is_ninep(source):
         problems.append("this tree is on a 9p mount: the compile gate alone takes minutes "
-                        "there (drop --no-mirror / V5T_NO_MIRROR)")
+                        "there (drop --no-mirror / LGT_NO_MIRROR)")
     pinned = ""
     lock = root / "toolchain.lock"
     if lock.is_file():
@@ -574,13 +574,13 @@ def doctor() -> int:
     for problem in problems:
         say("  PROBLEM    " + problem)
     if problems:
-        say("v5t doctor: FAIL")
+        say("lgt doctor: FAIL")
         return 1
     if unregistered:
-        say("v5t doctor: OK - this venue proves every tier, to the needs above; "
+        say("lgt doctor: OK - this venue proves every tier, to the needs above; "
             "%d _local/ directory(s) unregistered (see the WARN lines)" % len(unregistered))
     else:
-        say("v5t doctor: OK - this venue proves every tier, to the needs above")
+        say("lgt doctor: OK - this venue proves every tier, to the needs above")
     return 0
 
 
@@ -591,11 +591,11 @@ def report(args: argparse.Namespace) -> int:
     path = root / "out" / "test-times.json"
     rows = {r[0]: r for r in ledger_rows(root) if len(r) >= 5}
     if not path.is_file():
-        say("v5t report: no out/test-times.json under %s yet - run a tier first" % root)
+        say("lgt report: no out/test-times.json under %s yet - run a tier first" % root)
         return 1
     data = json.loads(path.read_text(encoding="utf-8"))
     times = data.get("modules", {})
-    say("v5t report - last run %s" % data.get("last_run", {}).get("at", "?"))
+    say("lgt report - last run %s" % data.get("last_run", {}).get("at", "?"))
     say("%-32s %-9s %7s %6s %8s  %s" % ("module", "tier", "seconds", "tests", "budget", "over"))
     total = longest = 0.0
     for name, info in sorted(times.items(), key=lambda kv: -kv[1].get("seconds", 0)):
@@ -656,7 +656,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jobs", type=int, default=0)
     ap.add_argument("--budget", choices=("enforce", "report"), default=None,
                     help="judge the budgets (enforce, the default on a workstation) or only "
-                         "say them (report); the run's V5_BUDGET decides when unnamed - CI says "
+                         "say them (report); the run's LG_BUDGET decides when unnamed - CI says "
                          "report")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--no-mirror", action="store_true",
@@ -693,9 +693,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if os.name == "nt":
         # What changed is worked out here, where a stat is cheap. The shell's
-        # V5_BUDGET does not cross into WSL by itself: the mode travels as
+        # LG_BUDGET does not cross into WSL by itself: the mode travels as
         # the flag it resolved to.
-        if os.environ.get("V5_BUDGET") and "--budget" not in onward:
+        if os.environ.get("LG_BUDGET") and "--budget" not in onward:
             onward += ["--budget", args.budget]
         plan = sync_plan(ROOT)
         try:
@@ -705,9 +705,9 @@ def main(argv: list[str] | None = None) -> int:
                 plan.unlink()
             except OSError:
                 pass
-    if is_ninep(ROOT) and not (args.no_mirror or os.environ.get("V5T_NO_MIRROR") == "1"):
+    if is_ninep(ROOT) and not (args.no_mirror or os.environ.get("LGT_NO_MIRROR") == "1"):
         if args.verbose:
-            os.environ["V5T_VERBOSE"] = "1"
+            os.environ["LGT_VERBOSE"] = "1"
         plan_file = Path(args.sync_plan) if args.sync_plan else None
         plan = json.loads(plan_file.read_text(encoding="utf-8")) if plan_file else None
         return run_mirrored(onward, plan, plan_file)
@@ -715,7 +715,7 @@ def main(argv: list[str] | None = None) -> int:
         return doctor()
     if args.command == "sync":
         stats = sync(ROOT, mirror_root(ROOT))
-        say("v5t: mirrored %d files to %s" % (stats["files"], mirror_root(ROOT)))
+        say("lgt: mirrored %d files to %s" % (stats["files"], mirror_root(ROOT)))
         return 0
     return run_tier(args.command, args)
 

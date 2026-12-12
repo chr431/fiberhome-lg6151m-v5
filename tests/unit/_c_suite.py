@@ -6,7 +6,7 @@ and runs its test binaries. Each binary ends with a line of its own -
     <name>: N checks, 0 failures
 
 - and that line is the contract between the runner and this door. The door
-runs the runner in the proving venue (tools/test/v5t.py finds it: Linux, on
+runs the runner in the proving venue (tools/test/lgt.py finds it: Linux, on
 a Linux filesystem), puts its objects outside the tree, and refuses a runner
 that exits non-zero, stays silent about a binary, or reports a failure.
 

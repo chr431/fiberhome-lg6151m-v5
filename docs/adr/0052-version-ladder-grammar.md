@@ -70,7 +70,7 @@ and in no code.
 - [doccheck](../../tools/check/doccheck.py)'s device-claim check knows the
   whole ladder, plain release included. It matched alpha names only, and would
   have gone silent at the first beta.
-- [v5check](../../tools/check/v5check.py)'s `SEMVER` (the `VERSION` file) already
+- [repocheck](../../tools/check/repocheck.py)'s `SEMVER` (the `VERSION` file) already
   accepted the three stages and still does not accept `.dev.M`, which is right:
   `VERSION` names a release, never an intermediate.
 

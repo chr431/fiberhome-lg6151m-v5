@@ -76,7 +76,7 @@ tool the project itself cannot run.
    used for new releases.
 5. **The gate enforces the signature.**
    `tools/build/release.py` signs `manifest.json` and verifies the signature
-   immediately; `tools/check/v5check.py --release` refuses a release whose
+   immediately; `tools/check/repocheck.py --release` refuses a release whose
    manifest signature is missing or does not verify against the tracked
    signers file. `tools/verify_release.py` is the user-side verifier: it
    checks the signature, then hashes the downloaded images against
@@ -146,7 +146,7 @@ tool the project itself cannot run.
 1. Generate `release_ed25519` offline; record its fingerprint in
    [release-signing.md](../reference/release-signing.md); add the public key
    to `release_allowed_signers` with the legacy tag key.
-2. Add `manifest.json.sig` to `release.py` and the `v5check --release` gate;
+2. Add `manifest.json.sig` to `release.py` and the `repocheck --release` gate;
    add `verify_release.py` and its refusal test.
 3. Update [release.md](../runbooks/release.md) and
    [key-custody.md](../reference/key-custody.md); add the release key to the

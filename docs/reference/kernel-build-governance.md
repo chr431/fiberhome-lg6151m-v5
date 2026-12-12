@@ -85,7 +85,7 @@
     initramfs (`gen_init_cpio` reads `time(NULL)`) and in the GNU build-id
     derived from them. In nothing else.
 11. **The toolchain lock is a table of names.** `toolchain.lock` rows 3 to 6
-    carry no hashes and two rows still say "pin in P1". `v5check.py` checks
+    carry no hashes and two rows still say "pin in P1". `repocheck.py` checks
     the table's shape; nothing measures the compiler.
     For V6 the compiler *is* measured: the base tree builds its own toolchain,
     and `v6-toolchain-dir`, `v6-gcc`, `v6-binutils` and `v6-musl` record it from
@@ -201,7 +201,7 @@ All digests are lowercase SHA-256. A short form is its first 12 characters.
 | `kernel-build.json` | `kernel_build.sh` (through `kernel_generation.py record`) | `image_build.py`, `update_image_build.sh`, `deploy.py` | `gen`, `K` with its parts, the clock, `build_timestamp`, `uts_version`, the banner's user and host, image and DTB size and sha256, requested and resolved config digests |
 | `image-build-<version>.json` | `image_build.py` | `deploy.py` | today's fields plus a `kernel` block copied from `kernel-build.json` |
 | `update-image.json` | `update_image_build.sh` | `image_build.py`, `deploy.py` | today's fields; `source` becomes `gen`, `K` and the repository commit |
-| `configs/kernel/generations.tsv` | `kernel_generation.py register` | `image_build.py`, `deploy.py`, `v5check.py` | section 4.4 |
+| `configs/kernel/generations.tsv` | `kernel_generation.py register` | `image_build.py`, `deploy.py`, `repocheck.py` | section 4.4 |
 
 ### 4.4 The generation registry
 
@@ -221,10 +221,10 @@ All digests are lowercase SHA-256. A short form is its first 12 characters.
 | `first_deployed` | date, or empty while `staged` |
 | `notes` | free text |
 
-Rules, all enforced by `v5check.py` (T10):
+Rules, all enforced by `repocheck.py` (T10):
 
 - a row's clock, digests, hashes and `uts_version` are immutable once
-  written: `v5check` compares each row with `HEAD`'s;
+  written: `repocheck` compares each row with `HEAD`'s;
 - `recipe` is the hash of the five parts beside it. A row without a recipe
   (every digest `-`: a generation whose recipe is not on record) is retired
   and legacy, or it is nothing;
@@ -569,7 +569,7 @@ file must hash to it; and the `kernel` block of `image-build-<version>.json`
 beside the rootfs, when there is one, must be that generation's. The bundle
 format does not change.
 
-### T10 `v5check.py`: the registry's shape
+### T10 `repocheck.py`: the registry's shape
 
 The rules of section 4.4, in `make check`, and the comparison of each row
 with `HEAD`'s.

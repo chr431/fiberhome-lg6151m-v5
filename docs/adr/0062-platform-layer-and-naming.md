@@ -27,7 +27,7 @@ are measurements, the rest are file readings:
   `v5`, and the files hold 2,091 occurrences of a token beginning `v5` or
   `V5` (1,533 lowercase, 558 uppercase). Outside the 12 directories, 230
   files under `tests/unit` and 89 files under `tools/` name a `v5` token; the
-  three tool names are `tools/test/v5t.py`, `tools/check/v5check.py` and
+  three tool names are `tools/test/lgt.py`, `tools/check/repocheck.py` and
   `tools/devkit/v5trip.py`.
 - V6 reaches into the V5 tree for four things: `rootfs/usr/sbin/v5slot`,
   `rootfs/usr/sbin/v5wifi-eeprom.sh`, `rootfs/etc/v5/keys/update.pub`, and at
@@ -120,8 +120,8 @@ environment variables after the V5 userspace leaves.
    |---|---|---|
    | Environment variables and C prefixes | `V5_`, `v5_` | `LG_`, `lg_` |
    | Binaries, packages, services | source name carries `v5`, install name renamed | `lg6151m-*`, source name equal to install name |
-   | Test-loop entry | `v5t` | `lgt` |
-   | Release and registry gate | `v5check` | `repocheck` |
+   | Test-loop entry | `lgt` | `lgt` |
+   | Release and registry gate | `repocheck` | `repocheck` |
    | Stock round-trip tool | `v5trip` | `stocktrip`, if a V6 stock return is kept (ADR-0061 does not keep one) |
 
    `rpcd` keeps a product prefix - `lg6151m-rpcd` - because a bare `rpcd`

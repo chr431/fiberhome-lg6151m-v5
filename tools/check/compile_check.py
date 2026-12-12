@@ -13,7 +13,7 @@ must succeed; warnings are counted and shown, not fatal, because host gcc
 and the pinned cross gcc do not warn identically).
 
 Compiler resolution: $CC, then cc/gcc/clang on PATH; on a Windows host with
-none of those, WSL's gcc (V5_WSL_DISTRO, default Ubuntu-24.04) with the
+none of those, WSL's gcc (LG_WSL_DISTRO, default Ubuntu-24.04) with the
 tree copied to /tmp first - the 9p mount makes 79 in-place compiles take
 minutes, the copy makes them seconds. No compiler anywhere is a failure
 with the remedy in the message, not a green skip.
@@ -95,13 +95,13 @@ def resolve_compiler(env=None) -> tuple[list[str], str] | None:
     env = os.environ if env is None else env
     cc = env.get("CC", "").strip()
     if cc:
-        if shutil.which(cc) or env.get("V5_CC_ASSUME_PRESENT") == "1":
+        if shutil.which(cc) or env.get("LG_CC_ASSUME_PRESENT") == "1":
             return [cc], f"$CC={cc}"
         return None  # an explicit CC that does not exist is an error, not a hint
     if os.name == "nt":
         # Windows first, before the PATH: an MSYS `cc` targets Windows and
         # cannot parse this tree's Linux headers. WSL's gcc can.
-        distro = env.get("V5_WSL_DISTRO", "Ubuntu-24.04")
+        distro = env.get("LG_WSL_DISTRO", "Ubuntu-24.04")
         try:
             probe = subprocess.run(
                 ["wsl.exe", "-d", distro, "--", "gcc", "--version"],
@@ -186,7 +186,7 @@ def run_gate(root: Path, compiler: tuple[list[str], str] | None,
     if compiler is None:
         return 1, ("compile: FAIL - no C compiler found. Set $CC, install "
                    "gcc/clang, or (Windows) provide WSL gcc via "
-                   "V5_WSL_DISTRO. A missing compiler is a red gate, not a "
+                   "LG_WSL_DISTRO. A missing compiler is a red gate, not a "
                    "skip (audit W1/W2).")
     argv, desc = compiler
     wsl = argv[0] == "wsl.exe"

@@ -10,7 +10,7 @@ Five methods, one per rule the gate exists for:
   * releases/baseline/** and patches/** are the two explicit exceptions,
     each with its reason in the tool;
   * a tree git cannot list is refused (the guard _common shares with
-    hygiene, keycheck and v5check);
+    hygiene, keycheck and repocheck);
   * Markdown judges link targets, not prose, and resolves a `../docs/` link
     from the file that wrote it.
 

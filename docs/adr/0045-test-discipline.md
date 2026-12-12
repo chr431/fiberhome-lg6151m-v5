@@ -1,7 +1,7 @@
 # ADR-0045: the test discipline - one venue, four tiers, a budget, and ten rules
 
 > Status: **accepted 2026-11-28** by the Lead, on four decisions put to them after
-> the day's measurements: the tree stays where it is and `v5t` mirrors it
+> the day's measurements: the tree stays where it is and `lgt` mirrors it
 > into WSL; the loop's budget is 20 s and the gate's 120 s; the real-time
 > contracts stay in the required gate behind a guard band; and a tool's host
 > test is capped at its refusal path.
@@ -49,7 +49,7 @@ Three facts about where the suite runs, measured on the same day:
 
 1. **One venue is a proof: Linux on a Linux filesystem, with the Python
    `toolchain.lock` pins.** The pin is the row `python-host-tests` (3.12),
-   which is CI's runner. `v5t` finds the venue from any shell: started on
+   which is CI's runner. `lgt` finds the venue from any shell: started on
    Windows it hands the run to WSL; started on a 9p tree it mirrors the tree
    onto the Linux filesystem first. The mirror carries its own git clone and
    takes its file modes from git; it never writes to the source repository.
@@ -64,18 +64,18 @@ Three facts about where the suite runs, measured on the same day:
 
 3. **Time is a budget.** Each tier has a wall-clock budget (20 s for the
    loop, 120 s for the gate) and each module may have one. Over budget is
-   red. The numbers are set from `v5t report`, never from memory, and the
+   red. The numbers are set from `lgt report`, never from memory, and the
    ledger is their one owner.
 
    > **Amendment (2026-12-01, the Lead's decision): CI judges no wall
    > time.** A budget protects the developer's own iteration time, so it
-   > stays the workstation's tripwire - `v5t`, and `make check` before a
+   > stays the workstation's tripwire - `lgt`, and `make check` before a
    > merge. A hosted runner spends none of that time: its speed is not
    > ours, it may be very slow, and its wall times do not measure the
    > work - the same tests take different times on runners of different
    > configurations; and the remote runner works beside the developer, in
    > parallel, so its slowness costs no development time. Every CI job
-   > therefore runs with `V5_BUDGET=report`: wall times are printed and
+   > therefore runs with `LG_BUDGET=report`: wall times are printed and
    > kept, a module over its budget is a warning, its budget is not its
    > deadline, and only a failed test is red. Until then the `check` job
    > widened the budgets by a band and the nightly run judged them at
@@ -126,7 +126,7 @@ Three facts about where the suite runs, measured on the same day:
   and the split of the P2 suite first, then the absence pins, then the
   source-text pins. Each carries a marker with its reason if it stays.
 - The cost figures in [dev-loop.md](../runbooks/dev-loop.md) are re-read
-  from `v5t report`; the two documents that described "two gate levels"
+  from `lgt report`; the two documents that described "two gate levels"
   describe four tiers.
 
 ## Alternatives

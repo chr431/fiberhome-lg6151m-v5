@@ -1,10 +1,10 @@
 """The gates that scan tracked files refuse a set with nothing in it.
 
-hygiene, keycheck and v5check each judged whatever `git ls-files` returned.
+hygiene, keycheck and repocheck each judged whatever `git ls-files` returned.
 When git could not answer, `_common.tracked_files()` returned [] - and zero
 files scanned was reported as a pass (measured 2026-12-12 over a copy of the
 tree without `.git`: "hygiene: 0 tracked files", "keycheck: tier 1 OK ...
-0 tracked files carry no private material", "v5check: OK", all exit 0).
+0 tracked files carry no private material", "repocheck: OK", all exit 0).
 
 A gate that scans tracked files has nothing to judge when the set is absent,
 so it refuses. Two causes are kept apart in the message: a tree git cannot
@@ -35,7 +35,7 @@ DATA = {
         "docs/reference/key-custody.md",
         "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub",
     ),
-    "v5check": (
+    "repocheck": (
         "VERSION",
         "CHANGELOG.md",
         "COMPATIBILITY.md",
@@ -102,8 +102,8 @@ class GateRefusalTests(unittest.TestCase):
     def test_keycheck_refuses_a_tracked_set_it_does_not_have(self):
         self.assert_refuses("keycheck")
 
-    def test_v5check_refuses_a_tracked_set_it_does_not_have(self):
-        self.assert_refuses("v5check")
+    def test_repocheck_refuses_a_tracked_set_it_does_not_have(self):
+        self.assert_refuses("repocheck")
 
 
 if __name__ == "__main__":
