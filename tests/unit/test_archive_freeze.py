@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools" / "check"))
 
 def load_module():
     spec = importlib.util.spec_from_file_location(
-        "v5_archive_freeze", ROOT / "tools" / "check" / "archive_freeze.py")
+        "lg_archive_freeze", ROOT / "tools" / "check" / "archive_freeze.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

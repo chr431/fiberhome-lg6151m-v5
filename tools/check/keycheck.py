@@ -55,7 +55,7 @@ AGENT_KEY = LOCAL_KEYS / "v5-agent-ed25519"
 AGENT_PUB = LOCAL_KEYS / "v5-agent-ed25519.pub"
 DEPLOY_KEY = LOCAL_KEYS / "v5_deploy_ed25519"
 DEPLOY_PUB = LOCAL_KEYS / "v5_deploy_ed25519.pub"
-ARCHIVE = ROOT / "_local/backup/v5_keys.7z"
+ARCHIVE = ROOT / "_local/backup/lg_keys.7z"
 
 # Custody assets the documentation page must keep naming.
 REQUIRED_DOC_PATHS = (

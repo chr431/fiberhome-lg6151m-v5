@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT / "tools" / "check"))
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location("v5_capcheck", ROOT / "tools" / "check" / "capcheck.py")
+    spec = importlib.util.spec_from_file_location("lg_capcheck", ROOT / "tools" / "check" / "capcheck.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

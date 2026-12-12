@@ -7,7 +7,7 @@ are constants - the case does not change with a build - so they are pinned by
 digest here, and a rename, a reorder or a moved jack has to be a two-file change
 that reviews as what it is. A function cell is a claim about the code, so the
 same module joins it to the tree both sides parsed: the panel's channel set and
-each lamp's pin against the board DT and v5led, the wired jacks against the two
+each lamp's pin against the board DT and lg6151m-led, the wired jacks against the two
 boot scripts that own them, the USB row against the gadget script and the two
 network models, and the power key's settings against the daemon and the driver.
 The "no function" rows are held too: nothing reads the WPS key, and only the
@@ -91,7 +91,7 @@ def scan(cache, bases, needles, suffixes=(".c", ".h", ".sh", ".conf", ".json", "
 DT_ACTIVE_LOW = 1
 
 # A lamp's channel: the DT label the kernel's gpio-leds driver makes a device
-# of, and the only name v5led can reach one by.
+# of, and the only name lg6151m-led can reach one by.
 PANEL_CHANNEL = r"(?:green|amber|red):(?:4g|5g|wan|wifi)"
 
 DTS_LED = re.compile(r'label = "([^"]+)";\s*gpios = <([^>]+)>;')
@@ -166,7 +166,7 @@ def c_array_strings(text, name):
 
 
 def v5led_channels():
-    """The channel names in v5led's led_names[] initializer."""
+    """The channel names in lg6151m-led's led_names[] initializer."""
     return set(c_array_strings(read(V5LED), "led_names[LG_LED_COUNT]"))
 
 
@@ -179,7 +179,7 @@ def shell_assign(text, name):
 
 
 def shell_default(text, name):
-    """The fallback of `NAME=${V5_SOMETHING:-<fallback>}`."""
+    """The fallback of `NAME=${LG_SOMETHING:-<fallback>}`."""
     found = re.search(r"^%s=\$\{[A-Z0-9_]+:-([^}]*)\}$" % re.escape(name), text, re.M)
     if found is None:
         raise AssertionError("no defaulted %s= in the script" % name)
@@ -259,10 +259,10 @@ class CaseRegisterTest(unittest.TestCase):
                 self.assertTrue((ROOT / ref).exists(), bare(r[1]) + ": " + ref + " does not exist")
 
     def test_the_panel_channels_are_one_set_in_the_register_the_dt_and_v5led(self):
-        """One set of channel names: the front table, the board DT and v5led.
+        """One set of channel names: the front table, the board DT and lg6151m-led.
 
         The DT is the interface - the kernel's gpio-leds driver makes a
-        /sys/class/leds device per `label`, and v5led reaches a lamp only
+        /sys/class/leds device per `label`, and lg6151m-led reaches a lamp only
         through that label - so the register, the DT and the driver's name
         array are joined as sets, not searched for as strings. A channel the
         register promises and the DT lacks is a lamp the box cannot light.
@@ -273,7 +273,7 @@ class CaseRegisterTest(unittest.TestCase):
         """
         named = register_channels()
         driven = v5led_channels()
-        self.assertEqual(named, driven, "the register and v5led disagree about the panel")
+        self.assertEqual(named, driven, "the register and lg6151m-led disagree about the panel")
         leds = dt_leds()
         # Every LG6851F channel the DT declares is a lamp some row owns. The
         # stock 5g_evb_* namespace is the vendor's: the register claims the one
@@ -284,7 +284,7 @@ class CaseRegisterTest(unittest.TestCase):
                          "the DT carries a panel channel the register does not name")
         for channel in sorted(driven):
             with self.subTest(channel=channel):
-                self.assertIn(channel, leds, "v5led drives a channel the DT does not declare")
+                self.assertIn(channel, leds, "lg6151m-led drives a channel the DT does not declare")
 
     def test_each_lamp_channel_sits_on_the_pin_the_register_states(self):
         """The register's "pio N" per lamp, against the DT's gpios cell.

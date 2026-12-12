@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build and run the libmipc, v5modemd FSM and query-decoder host unit tests.
+# Build and run the libmipc, lg6151m-modemd FSM and query-decoder host unit tests.
 # Usage: tests/unit/c/run_libmipc_tests.sh [cc]
 set -eu
 
@@ -12,9 +12,9 @@ INC="-I$ROOT/src/libmipc -I$ROOT/src/lg6151m-modemd"
 mkdir -p "$OUT"
 # A binary from an earlier run must not stand in for one this run failed to build.
 rm -f "$OUT"/test_libmipc "$OUT"/test_modem_fsm "$OUT"/test_modemd_query
-rm -f "$OUT"/test_modemdoc "$OUT"/test_netagent "$OUT"/test_sms "$OUT"/test_v5mdboot "$OUT"/v5mdboot "$OUT"/test_v5rpcd
+rm -f "$OUT"/test_modemdoc "$OUT"/test_netagent "$OUT"/test_sms "$OUT"/test_lg6151m_mdboot "$OUT"/lg6151m-mdboot "$OUT"/test_lg6151m_rpcd
 rm -f "$OUT"/test_sms_pdu "$OUT"/test_mdsvc
-rm -f "$OUT"/v5rpcd "$OUT"/v5mdfs "$OUT"/test_v5mdfs
+rm -f "$OUT"/lg6151m-rpcd "$OUT"/lg6151m-mdfs "$OUT"/test_lg6151m_mdfs
 
 # Every build first, in flight, then the binaries in their order: built one
 # after another the nine compiles were this suite's whole cost (2026-11-28).
@@ -93,10 +93,10 @@ rm -f "$OUT"/v5rpcd "$OUT"/v5mdfs "$OUT"/test_v5mdfs
     "$ROOT/src/lg6151m-mdboot/mdboot.c" \
     "$ROOT/src/lg6151m-mdboot/ccb.c" \
     "$ROOT/src/lg6151m-mdboot/monitor.c" \
-    "$ROOT/tests/unit/c/test_v5mdboot.c" \
-    -o "$OUT/test_v5mdboot" &
+    "$ROOT/tests/unit/c/test_lg6151m_mdboot.c" \
+    -o "$OUT/test_lg6151m_mdboot" &
 
-# Compile the v5mdboot entry point on the host so option parsing and warning-free
+# Compile the lg6151m-mdboot entry point on the host so option parsing and warning-free
 # compilation stay covered without touching /dev/ccci_monitor.
 # shellcheck disable=SC2086
 "$CC" $CFLAGS -I"$ROOT/src/lg6151m-mdboot" \
@@ -104,7 +104,7 @@ rm -f "$OUT"/v5rpcd "$OUT"/v5mdfs "$OUT"/test_v5mdfs
     "$ROOT/src/lg6151m-mdboot/ccb.c" \
     "$ROOT/src/lg6151m-mdboot/monitor.c" \
     "$ROOT/src/lg6151m-mdboot/lg6151m-mdboot.c" \
-    -o "$OUT/v5mdboot" &
+    -o "$OUT/lg6151m-mdboot" &
 
 # shellcheck disable=SC2086
 "$CC" $CFLAGS -I"$ROOT/src/common" -I"$ROOT/src/lg6151m-rpcd" \
@@ -112,8 +112,8 @@ rm -f "$OUT"/v5rpcd "$OUT"/v5mdfs "$OUT"/test_v5mdfs
     "$ROOT/src/lg6151m-rpcd/rpc_msg.c" \
     "$ROOT/src/lg6151m-rpcd/drdi.c" \
     "$ROOT/src/common/port_write.c" \
-    "$ROOT/tests/unit/c/test_v5rpcd.c" \
-    -o "$OUT/test_v5rpcd" &
+    "$ROOT/tests/unit/c/test_lg6151m_rpcd.c" \
+    -o "$OUT/test_lg6151m_rpcd" &
 
 # The responder's own translation unit: it has a main(), so no unit test can
 # link it, and the bench window (--window anon) plus the option table live
@@ -126,7 +126,7 @@ rm -f "$OUT"/v5rpcd "$OUT"/v5mdfs "$OUT"/test_v5mdfs
     "$ROOT/src/lg6151m-rpcd/rpc_msg.c" \
     "$ROOT/src/lg6151m-rpcd/drdi.c" \
     "$ROOT/src/lg6151m-rpcd/lg6151m-rpcd.c" \
-    -o "$OUT/v5rpcd" -pthread &
+    -o "$OUT/lg6151m-rpcd" -pthread &
 
 # The file service's translation unit has a main() as well, and its parse table
 # is what decides which role a cell runs. Compile it and prove the two bench
@@ -141,7 +141,7 @@ rm -f "$OUT"/v5rpcd "$OUT"/v5mdfs "$OUT"/test_v5mdfs
     "$ROOT/src/lg6151m-mdfs/fs_binregion.c" \
     "$ROOT/src/common/port_write.c" \
     "$ROOT/src/lg6151m-mdfs/lg6151m-mdfs.c" \
-    -o "$OUT/v5mdfs" -pthread &
+    -o "$OUT/lg6151m-mdfs" -pthread &
 
 # shellcheck disable=SC2086
 "$CC" $CFLAGS -I"$ROOT/src/common" -I"$ROOT/src/lg6151m-mdfs" \
@@ -150,12 +150,12 @@ rm -f "$OUT"/v5rpcd "$OUT"/v5mdfs "$OUT"/test_v5mdfs
     "$ROOT/src/lg6151m-mdfs/fs_serve.c" \
     "$ROOT/src/lg6151m-mdfs/fs_binregion.c" \
     "$ROOT/src/common/port_write.c" \
-    "$ROOT/tests/unit/c/test_v5mdfs.c" \
-    -o "$OUT/test_v5mdfs" &
+    "$ROOT/tests/unit/c/test_lg6151m_mdfs.c" \
+    -o "$OUT/test_lg6151m_mdfs" &
 
 wait
 for binary in test_libmipc test_modem_fsm test_modemd_query test_modemdoc test_netagent test_sms test_sms_pdu test_mdsvc \
-              test_v5mdboot v5mdboot test_v5rpcd v5rpcd v5mdfs test_v5mdfs; do
+              test_lg6151m_mdboot lg6151m-mdboot test_lg6151m_rpcd lg6151m-rpcd lg6151m-mdfs test_lg6151m_mdfs; do
     [ -x "$OUT/$binary" ] || { echo "run_libmipc_tests: a build failed, $binary is missing" >&2; exit 1; }
 done
 
@@ -167,17 +167,17 @@ done
 "$OUT/test_sms"
 "$OUT/test_sms_pdu"
 "$OUT/test_mdsvc"
-"$OUT/test_v5mdboot"
-"$OUT/v5mdboot" --version | sed 's/^/v5mdboot host build: /'
-"$OUT/v5mdboot" --dry-run >/dev/null
+"$OUT/test_lg6151m_mdboot"
+"$OUT/lg6151m-mdboot" --version | sed 's/^/lg6151m-mdboot host build: /'
+"$OUT/lg6151m-mdboot" --dry-run >/dev/null
 printf 'md1:4 | md2:n/a\n' > "$OUT/md_ready_state"
-"$OUT/v5mdboot" --state-file "$OUT/md_ready_state" --monitor "$OUT/no-such-node" | grep -q 'already md1:4'
-"$OUT/test_v5rpcd"
-"$OUT/v5rpcd" --version | sed 's/^/v5rpcd host build: /'
-"$OUT/v5mdfs" --version | sed 's/^/v5mdfs host build: /'
+"$OUT/lg6151m-mdboot" --state-file "$OUT/md_ready_state" --monitor "$OUT/no-such-node" | grep -q 'already md1:4'
+"$OUT/test_lg6151m_rpcd"
+"$OUT/lg6151m-rpcd" --version | sed 's/^/lg6151m-rpcd host build: /'
+"$OUT/lg6151m-mdfs" --version | sed 's/^/lg6151m-mdfs host build: /'
 for flag in --no-wait --no-status-node; do
     rc=0
-    "$OUT/v5mdfs" "$flag" --node "$OUT/no-such-node" >/dev/null 2>&1 || rc=$?
-    [ "$rc" = 2 ] || { echo "FAIL v5mdfs $flag: exit $rc, wanted 2 (node open)" >&2; exit 1; }
+    "$OUT/lg6151m-mdfs" "$flag" --node "$OUT/no-such-node" >/dev/null 2>&1 || rc=$?
+    [ "$rc" = 2 ] || { echo "FAIL lg6151m-mdfs $flag: exit $rc, wanted 2 (node open)" >&2; exit 1; }
 done
-"$OUT/test_v5mdfs"
+"$OUT/test_lg6151m_mdfs"

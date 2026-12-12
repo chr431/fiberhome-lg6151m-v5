@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools" / "check"))
 
 def load_module():
     spec = importlib.util.spec_from_file_location(
-        "v5_linkcheck", ROOT / "tools" / "check" / "linkcheck.py")
+        "lg_linkcheck", ROOT / "tools" / "check" / "linkcheck.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

@@ -54,11 +54,11 @@ cause to the investigation.
 
 Sources it can record from
 --------------------------
-* --daemon-log    the v5mdfs log: "mdfs.tx op=.. len=.. head=.." lines.
+* --daemon-log    the lg6151m-mdfs log: "mdfs.tx op=.. len=.. head=.." lines.
 * --vendor-trace  a kprobe capture of port_dev_write: "fsw: .. cnt=.. b0={..}".
 
 The request side is read by 'requests' directly, from either of two sources:
-a kprobe capture of port_dev_read ("fsr2: .. size=.. data={..}"), or a v5mdfs
+a kprobe capture of port_dev_read ("fsr2: .. size=.. data={..}"), or a lg6151m-mdfs
 log ("mdfs.rx .. raw=.."), which holds each frame whole instead of windowed.
 One source per side - --log-a / --log-b say which - because a vendor boot leaves
 no daemon log and our boot leaves no trace unless one was armed. It is not turned
@@ -254,7 +254,7 @@ def _trace_frames(path: Path, comm: str):
 
 
 def _log_frames(path: Path):
-    """The request frames a v5mdfs log recorded - whole, not windowed.
+    """The request frames a lg6151m-mdfs log recorded - whole, not windowed.
 
     This is the second source, and for one direction it is the only one: a boot
     of our daemon leaves no kprobe behind unless one was armed, but it logs every
@@ -605,7 +605,7 @@ def record_daemon_log(path: Path) -> dict:
             continue
         if CTX_DAEMON_RE.match(line):
             context.append(line)
-    return {"schema": SCHEMA, "source": "v5mdfs-log", "path": str(path),
+    return {"schema": SCHEMA, "source": "lg6151m-mdfs-log", "path": str(path),
             "filter": {}, "entries": entries, "context": context}
 
 
@@ -1001,11 +1001,11 @@ def main(argv=None) -> int:
     req.add_argument("--comm-a", default="",
                      help="only the frames this daemon read (e.g. ccci_fsd)")
     req.add_argument("--comm-b", default="",
-                     help="the same for the second capture (e.g. v5mdfs)")
+                     help="the same for the second capture (e.g. lg6151m-mdfs)")
     req.add_argument("--log-a", action="store_true",
-                     help="A is a v5mdfs log, not a kprobe capture")
+                     help="A is a lg6151m-mdfs log, not a kprobe capture")
     req.add_argument("--log-b", action="store_true",
-                     help="B is a v5mdfs log, not a kprobe capture")
+                     help="B is a lg6151m-mdfs log, not a kprobe capture")
     req.add_argument("--first", type=int, default=8)
     req.add_argument("--json", action="store_true")
     req.set_defaults(func=cmd_requests)

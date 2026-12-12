@@ -1,4 +1,4 @@
-/* Host unit tests for the v5modemd read-only query decoders.
+/* Host unit tests for the lg6151m-modemd read-only query decoders.
  *
  * Original code, MIT. The vectors are synthetic and built to the offsets
  * documented in docs/investigations/p5-modem.md (E5), so a change in the

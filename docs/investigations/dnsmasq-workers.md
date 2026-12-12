@@ -107,7 +107,7 @@ sent one.
 - The C suite: the classification on synthetic walks, then for real - a
   forked child that keeps the test's own argv, and a walk beside it that
   finds one instance and one worker
-  ([p2_unit.c](../../tests/unit/c/p2_unit.c)).
+  (`tests/unit/c/p2_unit.c`, retired with the V5 userspace).
 - The restart as a state machine, step by step: SIGTERM, nothing inside the
   grace, SIGKILL at the deadline and once, a second restart in flight stacks
   nothing, a stopped unit is a plain start.

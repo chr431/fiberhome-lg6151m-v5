@@ -826,7 +826,7 @@ def replay(rows, binary, roots, verbose=False, read_timeout_s=0.25,
     master, slave = open_port_pty()
     node = os.ttyname(slave)
     # --binary may be a command line, which is how a cross-built binary is run:
-    # --binary "/usr/bin/qemu-aarch64-static _local/build/p1/bin/v5mdfs"
+    # --binary "/usr/bin/qemu-aarch64-static _local/build/p1/bin/lg6151m-mdfs"
     cmd = shlex.split(binary) + ["--node", node, "--serve", "--no-wait",
                                 "--roots", roots]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -1114,7 +1114,7 @@ def replay_rpc(rows, binary, img_size, verbose=False):
     """Feed the recorded requests to the real responder and compare the answers."""
     import tempfile
 
-    workdir = tempfile.mkdtemp(prefix="v5rpcd-replay-")
+    workdir = tempfile.mkdtemp(prefix="lg6151m-rpcd-replay-")
     image = os.path.join(workdir, "md1img")
     make_rpc_image(image, img_size)
 

@@ -37,12 +37,12 @@ import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-STALE_SEC = int(os.environ.get("V5_DEVICE_LOCK_STALE", "900"))
-HEARTBEAT_SEC = int(os.environ.get("V5_DEVICE_LOCK_HEARTBEAT", "60"))
+STALE_SEC = int(os.environ.get("LG_DEVICE_LOCK_STALE", "900"))
+HEARTBEAT_SEC = int(os.environ.get("LG_DEVICE_LOCK_HEARTBEAT", "60"))
 
 
 def local_dir() -> Path:
-    return Path(os.environ.get("V5_LOCAL_DIR", str(REPO / "_local")))
+    return Path(os.environ.get("LG_LOCAL_DIR", str(REPO / "_local")))
 
 
 def lock_dir() -> Path:

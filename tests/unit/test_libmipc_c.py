@@ -17,8 +17,8 @@ class HostCBuildTest(CSuite):
             "libmipc host tests:", "modem_fsm host tests:", "modemd_query host tests:",
             "test_modemdoc:", "test_v5rpcd:", "test_v5mdfs:", "test_v5mdboot:")
         # The two daemons are built here as well, for the scenarios to drive.
-        self.assertIn("v5rpcd host build:", out)
-        self.assertIn("v5mdfs host build:", out)
+        self.assertIn("lg6151m-rpcd host build:", out)
+        self.assertIn("lg6151m-mdfs host build:", out)
 
 
 if __name__ == "__main__":

@@ -48,7 +48,7 @@ class NoV5IdentifiersTests(unittest.TestCase):
         (self.root / "openwrt" / "v5_helper.sh").write_text("#!/bin/sh\n", encoding="utf-8")
         res = self.run_gate()
         self.assertNotEqual(res.returncode, 0)
-        self.assertIn("path component 'v5_helper.sh' contains 'v5'", res.stderr)
+        self.assertIn("path component 'v5_helper.sh' carries a V5 name", res.stderr)
 
     def test_refuses_v5_identifier_in_platform_src(self) -> None:
         (self.root / "src" / "lg6151m-fan" / "fan.c").write_text(
@@ -58,11 +58,35 @@ class NoV5IdentifiersTests(unittest.TestCase):
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("forbidden V5 identifier 'v5_fan_speed'", res.stderr)
 
-    def test_refuses_v5_filename_in_patches(self) -> None:
-        (self.root / "patches" / "kernel" / "0001-v5-fix.patch").write_text("", encoding="utf-8")
+    def test_every_managed_path_refuses_a_v5_name(self) -> None:
+        """One case per path the gate judges (PR-6.6): a name written back into
+        any of them turns it red, and a build generation like `dev5` does not."""
+        cases = {
+            "patches/kernel/0001-v5-fix.patch": "path component '0001-v5-fix.patch'",
+            "board/lg6151m/v5_board.dts": "path component 'v5_board.dts'",
+            "tools/v5tool.py": "path component 'v5tool.py'",
+            "tests/unit/v5_case.py": "path component 'v5_case.py'",
+            ".github/workflows/v5.yml": "path component 'v5.yml'",
+        }
+        for name, expected in cases.items():
+            with self.subTest(path=name):
+                target = self.root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("x\n", encoding="utf-8")
+                res = self.run_gate()
+                self.assertNotEqual(res.returncode, 0, name)
+                self.assertIn(expected, res.stderr)
+                target.unlink()
+        makefile = self.root / "Makefile"
+        makefile.write_text("v5_target:\n\t@true\n", encoding="utf-8")
         res = self.run_gate()
         self.assertNotEqual(res.returncode, 0)
-        self.assertIn("path component '0001-v5-fix.patch' contains 'v5'", res.stderr)
+        self.assertIn("forbidden V5 identifier 'v5_target'", res.stderr)
+        makefile.unlink()
+        generation = self.root / "tests" / "data" / "trace-dev5.tsv"
+        generation.parent.mkdir(parents=True, exist_ok=True)
+        generation.write_text("x\n", encoding="utf-8")
+        self.assertEqual(self.run_gate().returncode, 0, "dev5 is a build, not a V5 name")
 
 
 if __name__ == "__main__":

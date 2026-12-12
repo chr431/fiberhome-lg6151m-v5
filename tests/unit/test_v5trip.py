@@ -119,7 +119,7 @@ class StockEncoders(FakeConsole):
 class SimConsole:
     """A raw shell on a console: echo, real answers, and a boot at the end."""
 
-    BOOT = "[PROFILE] ::: mt_gpio_set_default(fdt) takes 2 ms\r\n" + "lk line\r\n" * 3000 + "V5_ROOTFS_READY\r\n"
+    BOOT = "[PROFILE] ::: mt_gpio_set_default(fdt) takes 2 ms\r\n" + "lk line\r\n" * 3000 + "LG_ROOTFS_READY\r\n"
 
     def __init__(self, root, digests, cmdline):
         self.root, self.digests, self.cmdline = root, digests, cmdline
@@ -547,7 +547,7 @@ class V5TripTests(unittest.TestCase):
         error = v5trip.tripbackup.CommandError(
             ["ssh", "dd if=/dev/mmcblk0p1 bs=1 skip=2060 count=10 | od -An -tx1"],
             127, "ash: line 0: od: not found")
-        with (mock.patch.dict(os.environ, {"V5_LOCAL_DIR": str(self.dir / "local")}),
+        with (mock.patch.dict(os.environ, {"LG_LOCAL_DIR": str(self.dir / "local")}),
               mock.patch.object(v5trip.tripbackup, "capture", side_effect=error),
               redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
             rc = v5trip.main(["backup", "--host", "192.0.2.10",

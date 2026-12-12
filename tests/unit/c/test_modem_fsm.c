@@ -1,4 +1,4 @@
-/* Host unit tests for the v5modemd state machine. Original code, MIT. */
+/* Host unit tests for the lg6151m-modemd state machine. Original code, MIT. */
 #include "modem_fsm.h"
 
 #include <stdio.h>
