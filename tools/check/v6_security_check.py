@@ -64,6 +64,15 @@ ALLOWED_WRITE_METHODS = {
     "usb_mode_set",
 }
 
+SECURE_CONTEXT_API_RE = re.compile(
+    r"\b(?:"
+    r"navigator\.clipboard|crypto\.subtle|navigator\.serviceWorker|navigator\.credentials"
+    r"|window\.Notification|new\s+Notification|navigator\.geolocation|navigator\.mediaDevices"
+    r"|navigator\.bluetooth|navigator\.usb|navigator\.hid|navigator\.serial"
+    r"|showOpenFilePicker|showSaveFilePicker|isSecureContext"
+    r")\b"
+)
+
 SCAN_EXTS = {".sh", ".uc", ".js", ".lua", ".json", ".conf", ".init", ".defaults", ""}
 
 
@@ -229,12 +238,28 @@ def check_luci_acl(feed_dir: Path, root: Path) -> list[str]:
     return findings
 
 
+def check_luci_views_no_secure_context_api(feed_dir: Path, root: Path) -> list[str]:
+    findings: list[str] = []
+    htdocs = feed_dir / "luci-app-lg6151m" / "htdocs"
+    if not htdocs.is_dir():
+        return findings
+    for p in sorted(htdocs.rglob("*.js")):
+        rel = p.relative_to(root).as_posix()
+        cleaned = _strip_comments(p.read_text(encoding="utf-8", errors="replace"), ".js")
+        for lineno, line in enumerate(cleaned.splitlines(), 1):
+            m = SECURE_CONTEXT_API_RE.search(line)
+            if m:
+                findings.append(f"{rel}:{lineno}: secure-context-only Web API '{m.group(0)}' breaks HTTP default (ADR-0064 decision 8)")
+    return findings
+
+
 def check_tree(root: Path) -> list[str]:
     feed_dir = root / "openwrt" / "feed"
     findings: list[str] = []
     findings.extend(check_feed_public_dns(feed_dir, root))
     findings.extend(check_baked_shadow_and_defaults(feed_dir, root))
     findings.extend(check_luci_acl(feed_dir, root))
+    findings.extend(check_luci_views_no_secure_context_api(feed_dir, root))
     return findings
 
 

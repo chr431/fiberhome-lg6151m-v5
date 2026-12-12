@@ -1,0 +1,571 @@
+#!/bin/sh
+# RPCD backend for LG6151M hardware, slot, 5G modem, RF lock, SMS, and USB actions.
+# Enforces ADR-0064 decision 4 (first-boot password gate) and decision 6 (strict
+# per-handler validation across the 16 ACL-allowlisted methods).
+set -u
+
+RUN_DIR="${LG_RUN_DIR:-/run/lg6151m}"
+export LG_RUN_DIR="$RUN_DIR"
+
+MODEMD="${LG_MODEMD:-/usr/sbin/lg6151m-modemd}"
+MODEM_DOC="${LG_MODEM_DOC:-/etc/lg6151m/modem.json}"
+MODEM_LOG="${LG_MODEM_LOG:-/data/v6/logs/modem-up.log}"
+SLOT_BIN="${LG_SLOT_BIN:-/usr/sbin/lg6151m-slot}"
+UPGRADE_BIN="${LG_UPGRADE_BIN:-/usr/sbin/lg6151m-upgrade}"
+FIRSTBOOT_BIN="${LG_FIRSTBOOT_BIN:-/usr/sbin/lg6151m-firstboot-auth}"
+USB_APPLY="${LG_USB_APPLY:-/usr/sbin/lg6151m-usb-apply}"
+IFUP_BIN="${LG_IFUP_BIN:-ifup}"
+JSHN_SH="${LG_JSHN:-/usr/share/libubox/jshn.sh}"
+
+CMDLINE="${LG_CMDLINE:-/proc/cmdline}"
+P1="${LG_P1:-/dev/mmcblk0p1}"
+UPD_DIR="${LG_UPDATE_DIR:-/data/v6/update}"
+UDC_DIR="${LG_UDC:-/sys/class/udc}"
+SYS_NET="${LG_SYS_NET:-/sys/class/net}"
+THERMAL_ROOT="${LG_THERMAL_ROOT:-/sys/class/thermal}"
+HWMON_ROOT="${LG_HWMON_ROOT:-/sys/class/hwmon}"
+CCCI_BOOT="${LG_CCCI_BOOT:-/sys/kernel/ccci/boot}"
+USB_CONF="${LG_USB_CONF:-/etc/lg6151m/usb.conf}"
+
+json_escape() {
+	printf '%s' "$1" | tr '\r\n' '  ' | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+read_bounded_stdin() {
+	local max_bytes=$1 raw sz
+	raw=$(head -c $((max_bytes + 1)) 2>/dev/null || true)
+	sz=${#raw}
+	if [ "$sz" -gt "$max_bytes" ]; then
+		return 1
+	fi
+	printf '%s' "$raw"
+}
+
+json_extract_str() {
+	local input=$1 key=$2
+	if [ -r "$JSHN_SH" ]; then
+		(
+			. "$JSHN_SH"
+			json_init
+			json_load "$input" 2>/dev/null || exit 1
+			json_get_var _val "$key" 2>/dev/null || exit 1
+			printf '%s' "${_val:-}"
+		)
+		return $?
+	elif command -v jsonfilter >/dev/null 2>&1; then
+		printf '%s' "$input" | jsonfilter -e "@.${key}" 2>/dev/null
+		return $?
+	elif command -v python3 >/dev/null 2>&1; then
+		printf '%s' "$input" | python3 -c "import sys,json; d=json.load(sys.stdin); v=d.get(sys.argv[1],''); sys.stdout.write(str(v) if isinstance(v,(str,bool,int)) else '')" "$key" 2>/dev/null
+		return $?
+	fi
+	return 1
+}
+
+json_extract_indices() {
+	local input=$1
+	if [ -r "$JSHN_SH" ]; then
+		(
+			. "$JSHN_SH"
+			json_init
+			json_load "$input" 2>/dev/null || exit 1
+			if json_select indices 2>/dev/null; then
+				json_get_keys keys
+				for k in $keys; do
+					json_get_var v "$k"
+					printf '%s\n' "$v"
+				done
+			else
+				exit 1
+			fi
+		)
+		return $?
+	elif command -v jsonfilter >/dev/null 2>&1; then
+		printf '%s' "$input" | jsonfilter -e '@.indices[*]' 2>/dev/null
+		return $?
+	elif command -v python3 >/dev/null 2>&1; then
+		printf '%s' "$input" | python3 -c "import sys,json; d=json.load(sys.stdin); idx=d.get('indices'); assert isinstance(idx, list); print('\n'.join(str(x) for x in idx))" 2>/dev/null
+		return $?
+	fi
+	return 1
+}
+
+case "${1:-}" in
+	list)
+		echo '{"slot_status":{},"thermal_fan":{},"modem_status":{},"upgrade_status":{},"modem_cells":{},"modem_config_get":{},"sms_list":{},"usb_status":{},"slot_commit":{},"slot_rollback":{},"modem_redial":{},"modem_config_set":{"network_mode":"str","nr_mode":"str","band_lock":{},"cell_lock":{}},"modem_reattach":{},"sms_send":{"number":"str","text":"str"},"sms_delete":{"indices":[]},"usb_mode_set":{"lan_bridge":true}}'
+		;;
+	call)
+		if [ -x "$FIRSTBOOT_BIN" ] && ! "$FIRSTBOOT_BIN" check-rpc >/dev/null 2>&1; then
+			printf '{"ok":false,"error":"first-boot root password must be set first"}\n'
+			exit 0
+		fi
+
+		case "${2:-}" in
+			slot_status)
+				slot="unknown"
+				for tok in $(cat "$CMDLINE" 2>/dev/null); do
+					case "$tok" in
+						bootslot=a) slot="a" ;;
+						bootslot=b) slot="b" ;;
+					esac
+				done
+				bc=""
+				slot_a=""
+				slot_b=""
+				if [ -x "$SLOT_BIN" ]; then
+					st=$("$SLOT_BIN" status 2>/dev/null || true)
+					bc=$(printf '%s\n' "$st" | sed -n 's/^bootctrl=//p' | head -n1)
+					slot_a=$(printf '%s\n' "$st" | sed -n 's/^slot_a=//p' | head -n1)
+					slot_b=$(printf '%s\n' "$st" | sed -n 's/^slot_b=//p' | head -n1)
+				elif [ -e "$P1" ] && [ "$P1" != "/dev/mmcblk0" ]; then
+					bc=$(dd if="$P1" bs=1 skip=2060 count=10 2>/dev/null | od -An -tx1 -v | tr -d ' \n')
+				fi
+				printf '{"active_slot":"%s","bootctrl":"%s","slot_a":"%s","slot_b":"%s"}\n' \
+					"$(json_escape "$slot")" "$(json_escape "$bc")" "$(json_escape "$slot_a")" "$(json_escape "$slot_b")"
+				;;
+
+			thermal_fan)
+				max_mc=0
+				for z in "$THERMAL_ROOT"/thermal_zone*/temp; do
+					[ -r "$z" ] || continue
+					t=$(cat "$z" 2>/dev/null || echo 0)
+					case "$t" in ''|*[!0-9-]*) continue ;; esac
+					[ "$t" -gt "$max_mc" ] && max_mc="$t"
+				done
+				pwm="0"
+				rpm="0"
+				for p in "$HWMON_ROOT"/hwmon*/pwm1; do
+					[ -r "$p" ] || continue
+					v=$(cat "$p" 2>/dev/null || echo 0)
+					case "$v" in ''|*[!0-9]*) continue ;; esac
+					[ "${v:-0}" -gt 0 ] && { pwm="$v"; break; }
+					pwm="$v"
+				done
+				for r in "$HWMON_ROOT"/hwmon*/fan1_input; do
+					[ -r "$r" ] || continue
+					v=$(cat "$r" 2>/dev/null || echo 0)
+					case "$v" in ''|*[!0-9]*) continue ;; esac
+					[ "${v:-0}" -gt 0 ] && { rpm="$v"; break; }
+					rpm="$v"
+				done
+				printf '{"max_temp_mc":%d,"pwm":%d,"rpm":%d}\n' "$max_mc" "${pwm:-0}" "${rpm:-0}"
+				;;
+
+			modem_status)
+				up=0
+				ip4=""
+				gw=""
+				csq=""
+				md1=""
+				if [ -r "$CCCI_BOOT" ]; then
+					md1=$(awk -F: '{print $2}' "$CCCI_BOOT" 2>/dev/null | awk '{print $1}' | head -n1)
+				fi
+				if [ -d "$SYS_NET/wwan0" ]; then
+					flags=$(cat "$SYS_NET/wwan0/flags" 2>/dev/null || echo 0)
+					case "$flags" in ''|*[!0-9a-fxA-FX]*) flags=0 ;; esac
+					[ $((flags & 1)) -eq 1 ] && up=1
+					ip4=$(ip -4 -o addr show dev wwan0 2>/dev/null | awk '{print $4}' | head -n1)
+				fi
+				if [ -r "$MODEM_LOG" ]; then
+					gw=$(sed -n 's/.* gw=\([0-9.]*\).*/\1/p' "$MODEM_LOG" 2>/dev/null | tail -n1)
+					csq=$(sed -n 's/.*csq=+CSQ: *\([0-9, ]*\).*/\1/p' "$MODEM_LOG" 2>/dev/null | tr -d '\r' | tail -n1)
+				fi
+				printf '{"md1_state":"%s","wwan0_up":%d,"wwan0_ip4":"%s","wwan0_gw":"%s","csq":"%s"}\n' \
+					"$(json_escape "$md1")" "$up" "$(json_escape "$ip4")" "$(json_escape "$gw")" "$(json_escape "$csq")"
+				;;
+
+			upgrade_status)
+				rv=""
+				floor=""
+				slot="unknown"
+				trial="none"
+				p_ver=""
+				p_target=""
+				p_peer=""
+				can_commit="false"
+				can_rollback="false"
+				if [ -x "$UPGRADE_BIN" ]; then
+					st=$("$UPGRADE_BIN" status 2>/dev/null || true)
+					rv=$(printf '%s\n' "$st" | sed -n 's/^running=//p' | head -n1)
+					floor=$(printf '%s\n' "$st" | sed -n 's/^floor=//p' | head -n1)
+					slot=$(printf '%s\n' "$st" | sed -n 's/^active_slot=//p' | head -n1)
+					trial=$(printf '%s\n' "$st" | sed -n 's/^trial=//p' | head -n1)
+				fi
+				if [ -f "$UPD_DIR/pending" ]; then
+					p_ver=$(sed -n 's/^version=//p' "$UPD_DIR/pending" 2>/dev/null | head -n1)
+					p_target=$(sed -n 's/^target_slot=//p' "$UPD_DIR/pending" 2>/dev/null | head -n1)
+					p_peer=$(sed -n 's/^peer_slot=//p' "$UPD_DIR/pending" 2>/dev/null | head -n1)
+					can_rollback="true"
+					if [ "$slot" = "$p_target" ] && [ -n "$rv" ] && [ "$rv" = "$p_ver" ]; then
+						can_commit="true"
+					fi
+				elif [ -f "$UPD_DIR/trial" ]; then
+					p_target=$(sed -n 's/^slot=//p' "$UPD_DIR/trial" 2>/dev/null | head -n1)
+					p_peer=$(sed -n 's/^peer=//p' "$UPD_DIR/trial" 2>/dev/null | head -n1)
+					can_rollback="true"
+					[ "$slot" = "$p_target" ] && can_commit="true"
+				fi
+				printf '{"running_version":"%s","floor":"%s","active_slot":"%s","trial":"%s","pending_version":"%s","pending_target":"%s","pending_peer":"%s","can_commit":%s,"can_rollback":%s}\n' \
+					"$(json_escape "$rv")" "$(json_escape "$floor")" "$(json_escape "$slot")" \
+					"$(json_escape "$trial")" "$(json_escape "$p_ver")" "$(json_escape "$p_target")" \
+					"$(json_escape "$p_peer")" "$can_commit" "$can_rollback"
+				;;
+
+			modem_cells)
+				if [ ! -x "$MODEMD" ]; then
+					printf '{"ok":false,"cells":[],"bands":[],"error":"lg6151m-modemd not installed"}\n'
+					exit 0
+				fi
+				cells_raw=$("$MODEMD" --state-dir "$RUN_DIR" --query cells 2>/dev/null || true)
+				if [ -z "$cells_raw" ]; then
+					printf '{"ok":false,"cells":[],"bands":[],"error":"modem cells query failed"}\n'
+					exit 0
+				fi
+				bands_raw=$("$MODEMD" --state-dir "$RUN_DIR" --query band 2>/dev/null || true)
+				cells_json=$(printf '%s\n' "$cells_raw" | awk '
+					BEGIN { printf "["; first=1 }
+					$1 == "serving" || $1 == "cell" {
+						serv = ($1 == "serving") ? "true" : "false"
+						band=""; pci="0"; arfcn="0"; rsrp="0"; sinr="0"; rsrq="0"; tac="0"; ta="0"; plmn=""
+						for (i = 2; i <= NF; i++) {
+							split($i, kv, "=")
+							k = kv[1]; v = kv[2]
+							if (k == "band") band = v
+							else if (k == "pci") pci = v
+							else if (k == "arfcn") arfcn = v
+							else if (k == "rsrp") rsrp = v
+							else if (k == "sinr") sinr = v
+							else if (k == "rsrq") rsrq = v
+							else if (k == "tac") tac = v
+							else if (k == "ta") ta = v
+							else if (k == "plmn") plmn = v
+						}
+						gsub(/[^A-Za-z0-9_-]/, "", band)
+						gsub(/[^0-9]/, "", plmn)
+						if (!first) printf ","
+						first=0
+						printf "{\"serving\":%s,\"band\":\"%s\",\"pci\":%d,\"arfcn\":%d,\"rsrp\":%d,\"sinr\":%d,\"rsrq\":%d,\"tac\":%d,\"ta\":%d,\"plmn\":\"%s\"}",
+							serv, band, pci+0, arfcn+0, rsrp+0, sinr+0, rsrq+0, tac+0, ta+0, plmn
+					}
+					END { printf "]" }
+				')
+				bands_json=$(printf '%s\n' "$bands_raw" | awk '
+					BEGIN { printf "["; first=1 }
+					$1 ~ /^band\.rat=/ {
+						rat="0"; band=""; arfcn="0"; cqi="0"; bw=""
+						for (i = 1; i <= NF; i++) {
+							split($i, kv, "=")
+							k = kv[1]; v = kv[2]
+							if (k == "band.rat") rat = v
+							else if (k == "band") band = v
+							else if (k == "arfcn") arfcn = v
+							else if (k == "cqi") cqi = v
+							else if (k == "bw") bw = v
+						}
+						gsub(/[^A-Za-z0-9_-]/, "", band)
+						gsub(/[^A-Za-z0-9.?_-]/, "", bw)
+						if (!first) printf ","
+						first=0
+						printf "{\"rat\":%d,\"band\":\"%s\",\"arfcn\":%d,\"cqi\":%d,\"bw\":\"%s\"}",
+							rat+0, band, arfcn+0, cqi+0, bw
+					}
+					END { printf "]" }
+				')
+				printf '{"ok":true,"cells":%s,"bands":%s}\n' "$cells_json" "$bands_json"
+				;;
+
+			modem_config_get)
+				if [ ! -x "$MODEMD" ]; then
+					printf '{"ok":false,"error":"lg6151m-modemd not installed","live":null,"saved":null}\n'
+					exit 0
+				fi
+				if [ -f "$MODEM_DOC" ]; then
+					live_json=$("$MODEMD" doc show "$MODEM_DOC" 2>/dev/null || true)
+					saved_raw=$(tr -d '\r\n' < "$MODEM_DOC" 2>/dev/null || true)
+					case "$saved_raw" in
+						\{*\}) saved_json="$saved_raw" ;;
+						*) saved_json="null" ;;
+					esac
+				else
+					live_json=$("$MODEMD" doc show 2>/dev/null || true)
+					saved_json="null"
+				fi
+				case "$live_json" in
+					\{*\})
+						printf '{"ok":true,"live":%s,"saved":%s}\n' "$live_json" "$saved_json"
+						;;
+					*)
+						printf '{"ok":false,"error":"failed to query modem config","live":null,"saved":%s}\n' "$saved_json"
+						;;
+				esac
+				;;
+
+			modem_config_set)
+				if [ ! -x "$MODEMD" ]; then
+					printf '{"ok":false,"error":"lg6151m-modemd not installed"}\n'
+					exit 0
+				fi
+				payload=$(read_bounded_stdin 65536) || {
+					printf '{"ok":false,"error":"modem config document exceeds 65536 byte cap"}\n'
+					exit 0
+				}
+				trimmed=$(printf '%s' "$payload" | tr -d ' \t\r\n')
+				case "$trimmed" in
+					\{*\}) ;;
+					*)
+						printf '{"ok":false,"error":"modem config payload must be a JSON object"}\n'
+						exit 0
+						;;
+				esac
+				TMP_DOC=$(mktemp "${TMPDIR:-/tmp}/lg6151m-modem.XXXXXX") || exit 1
+				trap 'rm -f "${TMP_DOC:-}"' EXIT INT TERM
+				chmod 0600 "$TMP_DOC"
+				printf '%s\n' "$payload" > "$TMP_DOC"
+				chk_out=$("$MODEMD" doc check "$TMP_DOC" 2>/dev/null)
+				chk_rc=$?
+				if [ "$chk_rc" -ne 0 ]; then
+					case "$chk_out" in
+						\{*\}) printf '%s\n' "$chk_out" ;;
+						*) printf '{"ok":false,"error":"invalid modem config document"}\n' ;;
+					esac
+					exit 0
+				fi
+				doc_dir=$(dirname "$MODEM_DOC")
+				mkdir -p "$doc_dir"
+				cp "$TMP_DOC" "${MODEM_DOC}.tmp" && chmod 0600 "${MODEM_DOC}.tmp" && mv "${MODEM_DOC}.tmp" "$MODEM_DOC"
+				apply_out=$("$MODEMD" doc apply "$MODEM_DOC" 2>/dev/null || true)
+				apply_rc=$?
+				case "$apply_out" in
+					\{*\}) printf '%s\n' "$apply_out" ;;
+					*)
+						if [ "$apply_rc" -eq 0 ]; then
+							printf '{"ok":true}\n'
+						else
+							printf '{"ok":false,"error":"modem doc apply failed"}\n'
+						fi
+						;;
+				esac
+				;;
+
+			modem_reattach)
+				if [ ! -x "$MODEMD" ]; then
+					printf '{"ok":false,"error":"lg6151m-modemd not installed"}\n'
+					exit 0
+				fi
+				if [ -n "${LG_RPCD_SYNC:-}" ]; then
+					"$MODEMD" reattach >/dev/null 2>&1 || true
+				else
+					("$MODEMD" reattach) >/dev/null 2>&1 &
+				fi
+				printf '{"ok":true,"message":"modem reattach started (CFUN cycle + redial)"}\n'
+				;;
+
+			sms_list)
+				if [ ! -x "$MODEMD" ]; then
+					printf '{"schema":"lg6151m.sms.list.v1","ok":false,"error":"lg6151m-modemd not installed","messages":[]}\n'
+					exit 0
+				fi
+				out=$("$MODEMD" sms list 2>/dev/null || true)
+				case "$out" in
+					\{*\}) printf '%s\n' "$out" ;;
+					*) printf '{"schema":"lg6151m.sms.list.v1","ok":false,"error":"failed to query SMS list","messages":[]}\n' ;;
+				esac
+				;;
+
+			sms_send)
+				if [ ! -x "$MODEMD" ]; then
+					printf '{"schema":"lg6151m.sms.send.v1","ok":false,"error":"lg6151m-modemd not installed"}\n'
+					exit 0
+				fi
+				input=$(read_bounded_stdin 4096) || {
+					printf '{"schema":"lg6151m.sms.send.v1","ok":false,"error":"request exceeds 4096 byte cap"}\n'
+					exit 0
+				}
+				number=$(json_extract_str "$input" number 2>/dev/null || true)
+				text=$(json_extract_str "$input" text 2>/dev/null || true)
+				if ! printf '%s\n' "$number" | grep -Eq '^\+?[0-9]{3,20}$'; then
+					printf '{"schema":"lg6151m.sms.send.v1","ok":false,"error":"invalid recipient number (3-20 digits, optional +)"}\n'
+					exit 0
+				fi
+				if [ -z "$text" ] || [ ${#text} -gt 160 ]; then
+					printf '{"schema":"lg6151m.sms.send.v1","ok":false,"error":"text must be 1..160 characters"}\n'
+					exit 0
+				fi
+				# Reject leading hyphen or control characters before invoking lg6151m-modemd.
+				case "$text" in
+					-*)
+						printf '{"schema":"lg6151m.sms.send.v1","ok":false,"error":"text cannot begin with -"}\n'
+						exit 0
+						;;
+				esac
+				if printf '%s' "$text" | tr -d '\n' | LC_ALL=C grep -q '[[:cntrl:]]'; then
+					printf '{"schema":"lg6151m.sms.send.v1","ok":false,"error":"control characters forbidden in SMS text"}\n'
+					exit 0
+				fi
+				out=$("$MODEMD" sms send "$number" "$text" 2>/dev/null || true)
+				case "$out" in
+					\{*\}) printf '%s\n' "$out" ;;
+					*) printf '{"schema":"lg6151m.sms.send.v1","ok":false,"error":"sms send failed"}\n' ;;
+				esac
+				;;
+
+			sms_delete)
+				if [ ! -x "$MODEMD" ]; then
+					printf '{"schema":"lg6151m.sms.delete.v1","ok":false,"error":"lg6151m-modemd not installed"}\n'
+					exit 0
+				fi
+				input=$(read_bounded_stdin 4096) || {
+					printf '{"schema":"lg6151m.sms.delete.v1","ok":false,"error":"request exceeds 4096 byte cap"}\n'
+					exit 0
+				}
+				raw_indices=$(json_extract_indices "$input" 2>/dev/null || true)
+				set --
+				for idx in $raw_indices; do
+					case "$idx" in
+						''|*[!0-9]*)
+							printf '{"schema":"lg6151m.sms.delete.v1","ok":false,"error":"invalid SMS slot index"}\n'
+							exit 0
+							;;
+					esac
+					if [ "$idx" -lt 1 ] || [ "$idx" -gt 255 ]; then
+						printf '{"schema":"lg6151m.sms.delete.v1","ok":false,"error":"slot index out of range (1..255)"}\n'
+						exit 0
+					fi
+					set -- "$@" "$idx"
+					if [ $# -gt 64 ]; then
+						printf '{"schema":"lg6151m.sms.delete.v1","ok":false,"error":"at most 64 indices allowed"}\n'
+						exit 0
+					fi
+				done
+				if [ $# -eq 0 ]; then
+					printf '{"schema":"lg6151m.sms.delete.v1","ok":false,"error":"indices required"}\n'
+					exit 0
+				fi
+				out=$("$MODEMD" sms delete "$@" 2>/dev/null || true)
+				case "$out" in
+					\{*\}) printf '%s\n' "$out" ;;
+					*) printf '{"schema":"lg6151m.sms.delete.v1","ok":false,"error":"sms delete failed"}\n' ;;
+				esac
+				;;
+
+			slot_commit)
+				rc=1
+				msg=""
+				if [ -x "$UPGRADE_BIN" ]; then
+					msg=$("$UPGRADE_BIN" commit 2>&1) && rc=0 || rc=1
+				elif [ -x "$SLOT_BIN" ]; then
+					msg=$("$SLOT_BIN" commit 2>&1) && rc=0 || rc=1
+				fi
+				msg=$(json_escape "$msg")
+				printf '{"ok":%s,"message":"%s"}\n' "$([ "$rc" -eq 0 ] && echo true || echo false)" "$msg"
+				;;
+
+			slot_rollback)
+				if [ ! -f "$UPD_DIR/pending" ] && [ ! -f "$UPD_DIR/trial" ]; then
+					printf '{"ok":false,"rebooting":false,"message":"no pending upgrade or trial"}\n'
+				else
+					slot="unknown"
+					for tok in $(cat "$CMDLINE" 2>/dev/null); do
+						case "$tok" in
+							bootslot=a) slot="a" ;;
+							bootslot=b) slot="b" ;;
+						esac
+					done
+					peer=""
+					[ -f "$UPD_DIR/pending" ] && peer=$(sed -n 's/^peer_slot=//p' "$UPD_DIR/pending" 2>/dev/null | head -n1)
+					[ -z "$peer" ] && [ -f "$UPD_DIR/trial" ] && peer=$(sed -n 's/^peer=//p' "$UPD_DIR/trial" 2>/dev/null | head -n1)
+					case "$peer" in
+						a|b) ;;
+						*) [ "$slot" = "a" ] && peer="b" || peer="a" ;;
+					esac
+					if [ "$slot" = "$peer" ]; then
+						msg=$("$UPGRADE_BIN" rollback --no-reboot 2>&1) && rc=0 || rc=1
+						printf '{"ok":%s,"rebooting":false,"message":"%s"}\n' "$([ "$rc" -eq 0 ] && echo true || echo false)" "$(json_escape "$msg")"
+					else
+						if [ -n "${LG_RPCD_SYNC:-}" ]; then
+							"$UPGRADE_BIN" rollback --no-reboot >/dev/null 2>&1 || true
+						else
+							(sleep 1; "$UPGRADE_BIN" rollback) >/dev/null 2>&1 &
+						fi
+						printf '{"ok":true,"rebooting":true,"message":"rolling back to slot %s"}\n' "$peer"
+					fi
+				fi
+				;;
+
+			modem_redial)
+				"$IFUP_BIN" wwan >/dev/null 2>&1 || true
+				printf '{"ok":true}\n'
+				;;
+
+			usb_status)
+				udc=""
+				for d in "$UDC_DIR"/*; do
+					[ -e "$d" ] || continue
+					udc=${d##*/}
+					break
+				done
+				present="false"
+				bridged="false"
+				ip4=""
+				mac=""
+				mode="absent"
+				if [ -d "$SYS_NET/usb0" ]; then
+					present="true"
+					mac=$(cat "$SYS_NET/usb0/address" 2>/dev/null || true)
+					if [ -e "$SYS_NET/br-lan/brif/usb0" ]; then
+						bridged="true"
+						mode="lan_bridge"
+					else
+						mode="oob"
+					fi
+					ip4=$(ip -4 -o addr show dev usb0 2>/dev/null | awk '{print $4}' | head -n1)
+				fi
+				lb=""
+				if command -v uci >/dev/null 2>&1 && [ -z "${LG_USB_CONF:-}" ]; then
+					lb=$(uci -q get lg6151m.usb.lan_bridge 2>/dev/null || true)
+				fi
+				if [ -z "$lb" ] && [ -r "$USB_CONF" ]; then
+					lb=$(sed -n 's/^lan_bridge=\([01]\)$/\1/p' "$USB_CONF" 2>/dev/null | head -n1)
+				fi
+				[ -n "$lb" ] || lb="1"
+				[ "$lb" = "1" ] && lb_bool="true" || lb_bool="false"
+				printf '{"udc":"%s","present":%s,"bridged":%s,"lan_bridge":%s,"ip4":"%s","mac":"%s","mode":"%s"}\n' \
+					"$(json_escape "$udc")" "$present" "$bridged" "$lb_bool" "$(json_escape "$ip4")" "$(json_escape "$mac")" "$(json_escape "$mode")"
+				;;
+
+			usb_mode_set)
+				if [ ! -x "$USB_APPLY" ]; then
+					printf '{"ok":false,"error":"lg6151m-usb-apply not installed"}\n'
+					exit 0
+				fi
+				input=$(read_bounded_stdin 1024) || {
+					printf '{"ok":false,"error":"request exceeds 1024 byte cap"}\n'
+					exit 0
+				}
+				lb=$(json_extract_str "$input" lan_bridge 2>/dev/null || true)
+				case "$lb" in
+					1|true|True) arg="1" ;;
+					0|false|False) arg="0" ;;
+					*)
+						printf '{"ok":false,"error":"lan_bridge boolean required"}\n'
+						exit 0
+						;;
+				esac
+				out=$("$USB_APPLY" "$arg" 2>/dev/null || true)
+				case "$out" in
+					\{*\}) printf '%s\n' "$out" ;;
+					*) printf '{"ok":false,"error":"lg6151m-usb-apply failed"}\n' ;;
+				esac
+				;;
+
+			*)
+				printf '{"ok":false,"error":"unknown method"}\n'
+				exit 1
+				;;
+		esac
+		;;
+	*)
+		printf '{"ok":false,"error":"unknown action"}\n'
+		exit 1
+		;;
+esac

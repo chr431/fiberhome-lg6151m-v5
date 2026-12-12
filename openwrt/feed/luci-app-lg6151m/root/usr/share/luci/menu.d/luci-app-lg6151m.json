@@ -1,0 +1,56 @@
+{
+	"admin/lg6151m": {
+		"title": "5G Gateway",
+		"order": 15,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-lg6151m" ]
+		}
+	},
+	"admin/lg6151m/overview": {
+		"title": "Overview",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "lg6151m/overview"
+		},
+		"depends": {
+			"acl": [ "luci-app-lg6151m" ]
+		}
+	},
+	"admin/lg6151m/modem": {
+		"title": "5G RF & Lock",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "lg6151m/modem"
+		},
+		"depends": {
+			"acl": [ "luci-app-lg6151m" ]
+		}
+	},
+	"admin/lg6151m/sms": {
+		"title": "SMS",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "lg6151m/sms"
+		},
+		"depends": {
+			"acl": [ "luci-app-lg6151m" ]
+		}
+	},
+	"admin/lg6151m/system": {
+		"title": "Slot & Hardware",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "lg6151m/system"
+		},
+		"depends": {
+			"acl": [ "luci-app-lg6151m" ]
+		}
+	}
+}

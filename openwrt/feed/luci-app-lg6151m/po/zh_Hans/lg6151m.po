@@ -1,0 +1,502 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "5G Gateway"
+msgstr "5G 网关"
+
+msgid "LG6151M 5G Gateway"
+msgstr "LG6151M 5G 网关"
+
+msgid "Overview"
+msgstr "设备总览"
+
+msgid "5G RF & Lock"
+msgstr "5G 射频与锁频"
+
+msgid "SMS"
+msgstr "短信"
+
+msgid "Slot & Hardware"
+msgstr "槽位与硬件"
+
+msgid "Quick Settings"
+msgstr "常用设置快捷入口"
+
+msgid "Live Status"
+msgstr "实时运行状态"
+
+msgid "Wi-Fi"
+msgstr "无线 Wi-Fi"
+
+msgid "SSID, password & channel"
+msgstr "名称、密码与信道"
+
+msgid "Wi-Fi Settings"
+msgstr "Wi-Fi 设置"
+
+msgid "Interfaces"
+msgstr "网络接口"
+
+msgid "LAN, WAN & 5G WWAN"
+msgstr "LAN、WAN 与 5G 拨号"
+
+msgid "DHCP & Leases"
+msgstr "DHCP 与终端"
+
+msgid "Connected clients & static IP"
+msgstr "在线设备与静态分配"
+
+msgid "Firewall"
+msgstr "防火墙"
+
+msgid "Port forwards & zones"
+msgstr "端口转发与区域规则"
+
+msgid "NR mode, band & cell lock"
+msgstr "制式、锁频与锁小区"
+
+msgid "Inbox & send messages"
+msgstr "收件箱与发送短信"
+
+msgid "A/B slot, USB-C & thermal"
+msgstr "A/B 槽位、USB-C 与温控"
+
+msgid "System & Language"
+msgstr "系统与语言"
+
+msgid "Timezone, hostname & UI"
+msgstr "时区、主机名与界面"
+
+msgid "Administration"
+msgstr "管理与密码"
+
+msgid "Router password & SSH"
+msgstr "登录密码与 SSH 密钥"
+
+msgid "Backup / Flash"
+msgstr "备份与升级"
+
+msgid "Firmware upgrade & backup"
+msgstr "固件刷写与配置备份"
+
+msgid "5G Cellular"
+msgstr "5G 移动网络"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Disconnected"
+msgstr "未连接"
+
+msgid "MD1 Modem State"
+msgstr "MD1 基带状态"
+
+msgid "5G IPv4"
+msgstr "5G IPv4 地址"
+
+msgid "Gateway"
+msgstr "默认网关"
+
+msgid "5G Signal (CSQ)"
+msgstr "5G 信号强度 (CSQ)"
+
+msgid "Redial 5G"
+msgstr "重拨 5G"
+
+msgid "5G redial triggered."
+msgstr "已触发 5G 重新拨号。"
+
+msgid "Thermal & Fan"
+msgstr "温控与风扇"
+
+msgid "Max SoC Temperature"
+msgstr "SoC 最高温度"
+
+msgid "Fan PWM"
+msgstr "风扇 PWM"
+
+msgid "Fan RPM"
+msgstr "风扇转速 (RPM)"
+
+msgid "Fan PWM / RPM"
+msgstr "风扇 PWM / 转速"
+
+msgid "Hardware Details"
+msgstr "硬件详情"
+
+msgid "Firmware & Boot Slot"
+msgstr "固件与启动槽位"
+
+msgid "Firmware & A/B Boot Slots"
+msgstr "固件与 A/B 启动槽位"
+
+msgid "Slot "
+msgstr "槽位 "
+
+msgid "Trial"
+msgstr "试用中"
+
+msgid "Trial on slot "
+msgstr "试用中，槽位 "
+
+msgid "TRIAL on slot "
+msgstr "试用中，槽位 "
+
+msgid "Committed"
+msgstr "已固化"
+
+msgid "Committed (no active trial)"
+msgstr "已固化（无试用中升级）"
+
+msgid "Firmware Version"
+msgstr "固件版本"
+
+msgid "Active Boot Slot"
+msgstr "当前启动槽位"
+
+msgid "Upgrade State"
+msgstr "升级状态"
+
+msgid "Pending Upgrade / Trial"
+msgstr "待确认升级 / 试用状态"
+
+msgid "Anti-Rollback Floor"
+msgstr "防回滚基线版本"
+
+msgid "Bootctrl (p1@2060)"
+msgstr "Bootctrl 状态 (p1@2060)"
+
+msgid "Manage Slots"
+msgstr "槽位管理"
+
+msgid "Boot Slot & Firmware"
+msgstr "启动槽位与固件"
+
+msgid "USB-C Network"
+msgstr "USB-C 网络"
+
+msgid "Current Mode"
+msgstr "当前模式"
+
+msgid "UDC Controller"
+msgstr "UDC 控制器"
+
+msgid "LAN Bridge"
+msgstr "LAN 桥接"
+
+msgid "LAN Bridge (Internet + LAN)"
+msgstr "LAN 桥接（可上网 + 访问内网）"
+
+msgid "OOB"
+msgstr "带外管理"
+
+msgid "OOB SSH"
+msgstr "带外 SSH 管理"
+
+msgid "Offline"
+msgstr "未连接"
+
+msgid "Absent (unplugged)"
+msgstr "未连接（未插线）"
+
+msgid "Absent (cable unplugged or no UDC)"
+msgstr "未连接（未插线或无 UDC 设备）"
+
+msgid "Switch USB Mode"
+msgstr "切换 USB 模式"
+
+msgid "Slot & Hardware Management"
+msgstr "槽位与硬件管理"
+
+msgid "USB-C Network & Thermal Telemetry"
+msgstr "USB-C 网络与温控遥测"
+
+msgid "Commit Active Slot"
+msgstr "确认固化当前槽位"
+
+msgid "Active slot committed: "
+msgstr "当前槽位已固化："
+
+msgid "Commit refused: "
+msgstr "固化被拒绝："
+
+msgid "Rollback Upgrade"
+msgstr "回滚上一槽位"
+
+msgid "Roll back to the previous slot now?"
+msgstr "确定立即回滚到上一个启动槽位吗？"
+
+msgid "Rollback triggered: "
+msgstr "已触发回滚："
+
+msgid "Rollback failed: "
+msgstr "回滚失败："
+
+msgid "Switch USB-C to OOB Only (169.254.9.1)"
+msgstr "切换 USB-C 为仅带外管理 (169.254.9.1)"
+
+msgid "Switch USB-C to LAN Bridge (Internet)"
+msgstr "切换 USB-C 为 LAN 桥接（可上网）"
+
+msgid "USB-C mode updated: "
+msgstr "USB-C 模式已更新："
+
+msgid "USB-C mode change failed: "
+msgstr "USB-C 模式切换失败："
+
+msgid "Open 5G Gateway Dashboard"
+msgstr "打开 5G 网关总览"
+
+msgid "Auto (5G Preferred)"
+msgstr "自动（5G 优先）"
+
+msgid "5G Only"
+msgstr "仅 5G"
+
+msgid "4G Only"
+msgstr "仅 4G"
+
+msgid "SA + NSA"
+msgstr "SA + NSA 双模"
+
+msgid "SA Only"
+msgstr "仅 SA 独立组网"
+
+msgid "NSA Only"
+msgstr "仅 NSA 非独立组网"
+
+msgid "Unlocked (All Bands & Cells)"
+msgstr "未锁定（全频段与全小区）"
+
+msgid "Band Lock"
+msgstr "锁频段"
+
+msgid "Cell Lock"
+msgstr "锁小区 (PCI + ARFCN)"
+
+msgid "LTE Bands"
+msgstr "LTE 频段"
+
+msgid "Comma-separated LTE band numbers (empty = all LTE bands)."
+msgstr "以逗号分隔的 LTE 频段号（留空表示不限制）。"
+
+msgid "5G NR Bands"
+msgstr "5G NR 频段"
+
+msgid "Comma-separated NR band numbers (empty = all NR bands)."
+msgstr "以逗号分隔的 NR 频段号（留空表示不限制）。"
+
+msgid "Locked Cells (max 8)"
+msgstr "锁定小区列表（最多 8 个）"
+
+msgid "Maximum 8 cells allowed."
+msgstr "最多允许添加 8 个锁定小区。"
+
+msgid "Add Cell"
+msgstr "添加小区"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "RAT"
+msgstr "制式"
+
+msgid "Band"
+msgstr "频段"
+
+msgid "ARFCN"
+msgstr "频点 (ARFCN)"
+
+msgid "CQI"
+msgstr "CQI"
+
+msgid "Bandwidth"
+msgstr "带宽"
+
+msgid "No active band telemetry"
+msgstr "暂无活跃频段遥测数据"
+
+msgid "Role"
+msgstr "角色"
+
+msgid "PCI"
+msgstr "PCI"
+
+msgid "RSRP (dBm)"
+msgstr "RSRP (dBm)"
+
+msgid "RSRQ (dB)"
+msgstr "RSRQ (dB)"
+
+msgid "SINR (dB)"
+msgstr "SINR (dB)"
+
+msgid "TAC / PLMN"
+msgstr "TAC / 运营商 PLMN"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "No cells reported by modem"
+msgstr "基带暂未上报小区信息"
+
+msgid "Serving"
+msgstr "主服务小区"
+
+msgid "Neighbor"
+msgstr "邻区"
+
+msgid "Lock Cell"
+msgstr "锁定此小区"
+
+msgid "Pre-filled Cell Lock with PCI "
+msgstr "已预填锁小区参数：PCI "
+
+msgid ". Click \"Apply & Save\" to activate."
+msgstr "。请点击“应用并保存”使其生效。"
+
+msgid "5G RF Telemetry & Modem Lock"
+msgstr "5G 射频遥测与基带锁频/锁小区"
+
+msgid "Live Modem Radio State"
+msgstr "当前基带射频状态"
+
+msgid "Active RAT / ERAT"
+msgstr "当前制式 / ERAT"
+
+msgid "NR Mode (ENDC)"
+msgstr "NR 模式 (ENDC)"
+
+msgid "Cell Lock Active"
+msgstr "锁小区状态"
+
+msgid "Yes"
+msgstr "已启用"
+
+msgid "No"
+msgstr "未启用"
+
+msgid "Serving & Neighbor Cells"
+msgstr "服务小区与邻区列表"
+
+msgid "Refresh RF Telemetry"
+msgstr "刷新射频遥测"
+
+msgid "RAT, Band & Cell Lock Configuration"
+msgstr "制式、频段与小区锁定配置"
+
+msgid "Network Mode"
+msgstr "网络制式"
+
+msgid "5G NR Mode"
+msgstr "5G NR 模式"
+
+msgid "Lock Type"
+msgstr "锁定方式"
+
+msgid "Band Lock and Cell Lock are mutually exclusive on MT6990."
+msgstr "MT6990 平台上锁频段与锁小区互斥，不能同时启用。"
+
+msgid "Each locked cell requires valid numeric ARFCN and PCI."
+msgstr "每个锁定小区都必须填写有效的数字 ARFCN 和 PCI。"
+
+msgid "Modem configuration applied."
+msgstr "基带配置已应用。"
+
+msgid " CFUN reattach triggered in background (~20 s)."
+msgstr " 已在后台触发 CFUN 重附着（约 20 秒）。"
+
+msgid "Apply failed: "
+msgstr "应用失败："
+
+msgid "Apply & Save"
+msgstr "应用并保存"
+
+msgid "Run CFUN=0/1 modem reattach and re-dial 5G now?"
+msgstr "确定立即执行 CFUN=0/1 基带重启并重拨 5G 吗？"
+
+msgid "Modem reattach started."
+msgstr "基带重附着已启动。"
+
+msgid "Reattach failed: "
+msgstr "重附着失败："
+
+msgid "Reattach Modem (CFUN Cycle)"
+msgstr "重启基带 (CFUN 重附着)"
+
+msgid "5G Modem SMS"
+msgstr "5G 短信收发"
+
+msgid "Enter message text (single SMS: up to 160 ASCII or 70 UCS2 chars)"
+msgstr "输入短信内容（单条上限：160 个英文字符或 70 个中文字符）"
+
+msgid "Encoding: GSM-7 (0 / 160)"
+msgstr "编码：GSM-7 (0 / 160)"
+
+msgid "Encoding: GSM-7 ("
+msgstr "编码：GSM-7 ("
+
+msgid "Encoding: UCS-2 ("
+msgstr "编码：UCS-2 ("
+
+msgid "Slot"
+msgstr "序号"
+
+msgid "From"
+msgstr "发件人"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Message"
+msgstr "短信内容"
+
+msgid "Failed to read SMS inbox"
+msgstr "读取短信收件箱失败"
+
+msgid "No messages stored"
+msgstr "暂无已存储短信"
+
+msgid "Delete SMS slot(s) "
+msgstr "确定删除短信序号 "
+
+msgid "Deleted SMS slot(s): "
+msgstr "已删除短信序号："
+
+msgid "Delete failed: "
+msgstr "删除失败："
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Send SMS"
+msgstr "发送短信"
+
+msgid "Recipient Number"
+msgstr "收件人号码"
+
+msgid "Invalid recipient number (3-20 digits, optional leading +)."
+msgstr "收件人号码无效（需 3-20 位数字，可选开头 + 号）。"
+
+msgid "Message text cannot be empty."
+msgstr "短信内容不能为空。"
+
+msgid "SMS sent via "
+msgstr "短信已发送，通道："
+
+msgid "Send failed: "
+msgstr "发送失败："
+
+msgid "Inbox"
+msgstr "收件箱"
+
+msgid "Refresh Inbox"
+msgstr "刷新收件箱"
+
+msgid "unknown error"
+msgstr "未知错误"

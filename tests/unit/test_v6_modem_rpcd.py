@@ -1,0 +1,245 @@
+"""Unit, ACL, validation-refusal, and first-boot-gate tests for luci.lg6151m RPCD (ADR-0064)."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LUCI_FEED = ROOT / "openwrt" / "feed" / "luci-app-lg6151m"
+RPCD_BIN = LUCI_FEED / "root" / "usr" / "libexec" / "rpcd" / "luci.lg6151m"
+ACL_FILE = LUCI_FEED / "root" / "usr" / "share" / "rpcd" / "acl.d" / "luci-app-lg6151m.json"
+VIEWS_DIR = LUCI_FEED / "htdocs" / "luci-static" / "resources" / "view"
+FIRSTBOOT_BIN = ROOT / "openwrt" / "feed" / "lg6151m-base-files" / "files" / "usr" / "sbin" / "lg6151m-firstboot-auth"
+SH = shutil.which("sh")
+
+EXPECTED_READ = {
+    "slot_status", "thermal_fan", "modem_status", "upgrade_status",
+    "modem_cells", "modem_config_get", "sms_list", "usb_status",
+}
+EXPECTED_WRITE = {
+    "slot_commit", "slot_rollback", "modem_redial", "modem_config_set",
+    "modem_reattach", "sms_send", "sms_delete", "usb_mode_set",
+}
+
+
+def msys_path(path: Path | str) -> str:
+    text = str(path)
+    m = re.match(r"^([A-Za-z]):[\\/](.*)$", text)
+    if not m:
+        return text.replace("\\", "/")
+    return f"/{m.group(1).lower()}/{m.group(2).replace(chr(92), '/')}"
+
+
+@unittest.skipIf(SH is None, "no POSIX sh available")
+class V6ModemRpcdTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="v6-rpcd-test-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+        self.stubs = self.tmp / "stubs"
+        self.stubs.mkdir()
+        self.calls = self.tmp / "calls.log"
+        self.run_dir = self.tmp / "run"
+        self.run_dir.mkdir()
+        self.upd_dir = self.tmp / "upd"
+        self.upd_dir.mkdir()
+        self.modem_doc = self.tmp / "etc" / "modem.json"
+        self.modem_doc.parent.mkdir()
+        self.modem_doc.write_text('{"network_mode":"auto"}\n', encoding="utf-8", newline="\n")
+        self.modem_log = self.tmp / "modem-up.log"
+        self.modem_log.write_text("12:00:00 bearer wwan0 10.0.0.2/29 gw=10.0.0.1 csq=+CSQ: 22,99\n", encoding="utf-8", newline="\n")
+
+        self.shadow = self.tmp / "shadow"
+        self.shadow.write_text("root:$6$saltsalt$0123456789abcdef:19000:0:99999:7:::\n", encoding="utf-8", newline="\n")
+        self.flag = self.tmp / "firstboot.pending"
+
+        self.cmdline = self.tmp / "cmdline"
+        self.cmdline.write_text("console=ttyS0 bootslot=a root=/dev/mmcblk0p26\n", encoding="utf-8", newline="\n")
+        self.p1 = self.tmp / "p1"
+        buf = bytearray(4096)
+        buf[2060:2070] = bytes.fromhex("0f000100000e00010000")
+        self.p1.write_bytes(bytes(buf))
+
+        self.thermal = self.tmp / "thermal"
+        (self.thermal / "thermal_zone0").mkdir(parents=True)
+        (self.thermal / "thermal_zone0" / "temp").write_text("48500\n", encoding="utf-8")
+        self.hwmon = self.tmp / "hwmon"
+        (self.hwmon / "hwmon0").mkdir(parents=True)
+        (self.hwmon / "hwmon0" / "pwm1").write_text("128\n", encoding="utf-8")
+        (self.hwmon / "hwmon0" / "fan1_input").write_text("3200\n", encoding="utf-8")
+
+        self.ccci = self.tmp / "ccci_boot"
+        self.ccci.write_text("md1:4\n", encoding="utf-8")
+        self.sys_net = self.tmp / "sys_net"
+        (self.sys_net / "wwan0").mkdir(parents=True)
+        (self.sys_net / "wwan0" / "flags").write_text("0x1\n", encoding="utf-8")
+        (self.sys_net / "usb0").mkdir(parents=True)
+        (self.sys_net / "usb0" / "address").write_text(":".join(["02", "00", "00", "00", "00", "01"]) + "\n", encoding="utf-8")
+        self.udc = self.tmp / "udc"
+        (self.udc / "11201000.usb").mkdir(parents=True)
+        self.usb_conf = self.tmp / "usb.conf"
+        self.usb_conf.write_text("lan_bridge=0\n", encoding="utf-8")
+
+        # Tool stubs
+        self._stub("ip", '#!/bin/sh\necho "2: wwan0    inet 10.0.0.2/29 scope global wwan0"\n')
+        self._stub(
+            "modemd",
+            '#!/bin/sh\n'
+            'printf "modemd %s\\n" "$*" >> "$LG_TEST_CALLS"\n'
+            'case "$*" in\n'
+            '  *"--query cells"*) printf "serving band=N78 pci=11 arfcn=627264 rsrp=-85 sinr=20 rsrq=-10 tac=1 ta=2 plmn=46000\\n" ;;\n'
+            '  *"--query band"*) printf "band.rat=5 band=N78 arfcn=627264 cqi=12 bw=100M\\n" ;;\n'
+            '  *"doc show"*) printf "{\\"act\\":2,\\"erat\\":7,\\"endc\\":1,\\"cell_locked\\":false}\\n" ;;\n'
+            '  *"doc check"*) grep -q \'"bad"\' "$3" && { echo \'{"ok":false,"error":"rejected by doc check"}\'; exit 1; }; echo \'{"ok":true}\' ;;\n'
+            '  *"doc apply"*) echo \'{"ok":true,"reattach":false}\' ;;\n'
+            '  *"sms list"*) echo \'{"schema":"lg6151m.sms.list.v1","ok":true,"messages":[]}\' ;;\n'
+            '  *"sms send"*) echo \'{"schema":"lg6151m.sms.send.v1","ok":true,"sent":1}\' ;;\n'
+            '  *"sms delete"*) echo \'{"schema":"lg6151m.sms.delete.v1","ok":true,"deleted":1}\' ;;\n'
+            'esac\n',
+        )
+        self._stub("slot", '#!/bin/sh\nprintf "bootctrl=0f000100000e00010000\\nslot_a=pri:0x0f try:0x00 succ:0x01\\nslot_b=pri:0x0e try:0x00 succ:0x01\\n"\n')
+        self._stub("upgrade", '#!/bin/sh\nprintf "upgrade %s\\n" "$*" >> "$LG_TEST_CALLS"\ncase "$1" in status) printf "running=6.0.0-alpha.1\\nfloor=6.0.0-alpha.1\\nactive_slot=a\\ntrial=none\\n";; *) echo "OK";; esac\n')
+        self._stub("usb-apply", '#!/bin/sh\nprintf "usb-apply %s\\n" "$*" >> "$LG_TEST_CALLS"\nprintf \'{"ok":true,"mode":"%s"}\\n\' "$([ "$1" = 1 ] && echo lan_bridge || echo oob)"\n')
+        self._stub("ifup", '#!/bin/sh\nprintf "ifup %s\\n" "$*" >> "$LG_TEST_CALLS"\n')
+
+    def _stub(self, name: str, body: str) -> Path:
+        p = self.stubs / name
+        p.write_text(body, encoding="utf-8", newline="\n")
+        p.chmod(0o755)
+        return p
+
+    def _call(self, action: str, method: str = "", stdin_data: str = "", **extra: str) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env.update({
+            "PATH": f"{msys_path(self.stubs)}:{env.get('PATH', '/usr/bin:/bin')}",
+            "LG_RUN_DIR": msys_path(self.run_dir),
+            "LG_MODEMD": msys_path(self.stubs / "modemd"),
+            "LG_MODEM_DOC": msys_path(self.modem_doc),
+            "LG_MODEM_LOG": msys_path(self.modem_log),
+            "LG_SLOT_BIN": msys_path(self.stubs / "slot"),
+            "LG_UPGRADE_BIN": msys_path(self.stubs / "upgrade"),
+            "LG_FIRSTBOOT_BIN": msys_path(FIRSTBOOT_BIN),
+            "LG_USB_APPLY": msys_path(self.stubs / "usb-apply"),
+            "LG_IFUP_BIN": msys_path(self.stubs / "ifup"),
+            "LG_SHADOW": msys_path(self.shadow),
+            "LG_FIRSTBOOT_FLAG": msys_path(self.flag),
+            "LG_CMDLINE": msys_path(self.cmdline),
+            "LG_P1": msys_path(self.p1),
+            "LG_UPDATE_DIR": msys_path(self.upd_dir),
+            "LG_UDC": msys_path(self.udc),
+            "LG_SYS_NET": msys_path(self.sys_net),
+            "LG_THERMAL_ROOT": msys_path(self.thermal),
+            "LG_HWMON_ROOT": msys_path(self.hwmon),
+            "LG_CCCI_BOOT": msys_path(self.ccci),
+            "LG_USB_CONF": msys_path(self.usb_conf),
+            "LG_JSHN": "/nonexistent-jshn",
+            "LG_RPCD_SYNC": "1",
+            "LG_TEST_CALLS": msys_path(self.calls),
+        })
+        env.update(extra)
+        argv = [SH, msys_path(RPCD_BIN), action] + ([method] if method else [])
+        return subprocess.run(argv, input=stdin_data, env=env, capture_output=True, text=True, timeout=15)
+
+    def test_acl_matches_list_exactly_and_no_secure_context_web_apis(self) -> None:
+        acl = json.loads(ACL_FILE.read_text(encoding="utf-8"))
+        self.assertNotIn("unauthenticated", acl)
+        ubus_r = set(acl["luci-app-lg6151m"]["read"]["ubus"]["luci.lg6151m"])
+        ubus_w = set(acl["luci-app-lg6151m"]["write"]["ubus"]["luci.lg6151m"])
+        self.assertEqual(ubus_r, EXPECTED_READ)
+        self.assertEqual(ubus_w, EXPECTED_WRITE)
+
+        r_list = self._call("list")
+        self.assertEqual(r_list.returncode, 0, r_list.stderr)
+        listed = set(json.loads(r_list.stdout).keys())
+        self.assertEqual(listed, EXPECTED_READ | EXPECTED_WRITE)
+
+        # Ensure zero secure-context-only Web APIs in shipped JS views (ADR-0064 decision 8).
+        bad_re = re.compile(r"\b(?:navigator\.clipboard|crypto\.subtle|navigator\.serviceWorker|navigator\.credentials|window\.Notification|new\s+Notification|navigator\.geolocation|navigator\.mediaDevices|navigator\.bluetooth|navigator\.usb|navigator\.hid|navigator\.serial|showOpenFilePicker|isSecureContext)\b")
+        for js in sorted(VIEWS_DIR.rglob("*.js")):
+            self.assertEqual(bad_re.findall(js.read_text(encoding="utf-8")), [], f"secure-context API in {js}")
+
+    def test_firstboot_gate_blocks_all_16_methods_until_password_set(self) -> None:
+        self.flag.write_text("", encoding="utf-8")
+        for method in sorted(EXPECTED_READ | EXPECTED_WRITE):
+            with self.subTest(method=method):
+                res = self._call("call", method, "{}")
+                self.assertEqual(res.returncode, 0, res.stderr)
+                data = json.loads(res.stdout)
+                self.assertFalse(data["ok"])
+                self.assertIn("first-boot root password", data["error"])
+        self.assertFalse(self.calls.exists())
+
+    def test_all_8_read_methods_return_valid_json(self) -> None:
+        expectations = {
+            "slot_status": lambda d: d["active_slot"] == "a" and len(d["bootctrl"]) == 20,
+            "thermal_fan": lambda d: d["max_temp_mc"] == 48500 and d["pwm"] == 128 and d["rpm"] == 3200,
+            "modem_status": lambda d: d["md1_state"] == "4" and d["wwan0_up"] == 1 and "10.0.0.2/29" in d["wwan0_ip4"],
+            "upgrade_status": lambda d: d["running_version"] == "6.0.0-alpha.1" and d["active_slot"] == "a",
+            "modem_cells": lambda d: d["ok"] and d["cells"][0]["band"] == "N78" and d["bands"][0]["cqi"] == 12,
+            "modem_config_get": lambda d: d["ok"] and d["live"]["act"] == 2 and d["saved"]["network_mode"] == "auto",
+            "sms_list": lambda d: d["ok"] and d["schema"] == "lg6151m.sms.list.v1",
+            "usb_status": lambda d: d["present"] and not d["bridged"] and d["mode"] == "oob",
+        }
+        for method, check in expectations.items():
+            with self.subTest(method=method):
+                res = self._call("call", method)
+                self.assertEqual(res.returncode, 0, res.stderr)
+                data = json.loads(res.stdout)
+                self.assertTrue(check(data), f"{method} returned unexpected {data}")
+
+    def test_write_methods_and_strict_validation_refusals(self) -> None:
+        # 1. sms_send validation refusals
+        for bad_payload, err_substr in (
+            ('{"number":"abc123","text":"hello"}', "invalid recipient number"),
+            ('{"number":"-evil","text":"hello"}', "invalid recipient number"),
+            ('{"number":"+8613800138000","text":""}', "1..160 characters"),
+            ('{"number":"+8613800138000","text":"-opt"}', "cannot begin with -"),
+            ('{"number":"+8613800138000","text":"hi\\rthere"}', "control characters"),
+        ):
+            r = self._call("call", "sms_send", bad_payload)
+            data = json.loads(r.stdout)
+            self.assertFalse(data["ok"], f"accepted invalid sms_send {bad_payload}")
+            self.assertEqual(data["schema"], "lg6151m.sms.send.v1")
+            self.assertIn(err_substr, data["error"])
+        r_sms_ok = json.loads(self._call("call", "sms_send", '{"number":"+8613800138000","text":"line1\\nline2"}').stdout)
+        self.assertTrue(r_sms_ok["ok"])
+
+        # 2. sms_delete validation refusals
+        for bad_del in ('{"indices":[]}', '{"indices":["abc"]}', '{"indices":[0]}', '{"indices":[256]}'):
+            d = json.loads(self._call("call", "sms_delete", bad_del).stdout)
+            self.assertFalse(d["ok"])
+            self.assertEqual(d["schema"], "lg6151m.sms.delete.v1")
+        self.assertTrue(json.loads(self._call("call", "sms_delete", '{"indices":[1,2]}').stdout)["ok"])
+
+        # 3. modem_config_set bounded & doc-check refusals
+        self.assertFalse(json.loads(self._call("call", "modem_config_set", "not-json").stdout)["ok"])
+        self.assertFalse(json.loads(self._call("call", "modem_config_set", '{"x":"' + ("a" * 66000) + '"}').stdout)["ok"])
+        self.assertFalse(json.loads(self._call("call", "modem_config_set", '{"bad":1}').stdout)["ok"])
+        self.assertTrue(json.loads(self._call("call", "modem_config_set", '{"network_mode":"5g_only"}').stdout)["ok"])
+
+        # 4. usb_mode_set validation & success
+        self.assertFalse(json.loads(self._call("call", "usb_mode_set", '{"lan_bridge":"maybe"}').stdout)["ok"])
+        self.assertTrue(json.loads(self._call("call", "usb_mode_set", '{"lan_bridge":true}').stdout)["ok"])
+
+        # 5. slot_commit, slot_rollback, modem_redial, modem_reattach, unknown method
+        self.assertTrue(json.loads(self._call("call", "slot_commit").stdout)["ok"])
+        self.assertFalse(json.loads(self._call("call", "slot_rollback").stdout)["ok"])
+        (self.upd_dir / "trial").write_text("slot=a\npeer=b\n", encoding="utf-8")
+        self.assertTrue(json.loads(self._call("call", "slot_rollback").stdout)["ok"])
+        self.assertTrue(json.loads(self._call("call", "modem_redial").stdout)["ok"])
+        self.assertTrue(json.loads(self._call("call", "modem_reattach").stdout)["ok"])
+
+        r_unk = self._call("call", "arbitrary_exec", "{}")
+        self.assertNotEqual(r_unk.returncode, 0)
+        self.assertFalse(json.loads(r_unk.stdout)["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

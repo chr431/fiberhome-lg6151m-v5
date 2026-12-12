@@ -1,0 +1,33 @@
+{
+	"luci-app-lg6151m": {
+		"description": "Grant read/action access to LG6151M slot, thermal/fan, 5G RF/lock, and SMS RPCD",
+		"read": {
+			"ubus": {
+				"luci.lg6151m": [
+					"slot_status",
+					"thermal_fan",
+					"modem_status",
+					"upgrade_status",
+					"modem_cells",
+					"modem_config_get",
+					"sms_list",
+					"usb_status"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"luci.lg6151m": [
+					"slot_commit",
+					"slot_rollback",
+					"modem_redial",
+					"modem_config_set",
+					"modem_reattach",
+					"sms_send",
+					"sms_delete",
+					"usb_mode_set"
+				]
+			}
+		}
+	}
+}
