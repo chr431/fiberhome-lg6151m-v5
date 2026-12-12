@@ -1,0 +1,57 @@
+#!/bin/sh
+# OpenWrt-native 5G/4G signal strength LED controller for LG6151M.
+# Leaves green:wan and green:wifi under OpenWrt netdev triggers.
+set -u
+
+LED_SYSFS=${LG_LED_SYSFS:-/sys/class/leds}
+SYS_NET=${LG_SYS_NET:-/sys/class/net}
+MODEM_LOG=${LG_MODEM_LOG:-/data/v6/logs/modem-up.log}
+POLL_S=${LG_LED_POLL_S:-15}
+ONCE=${LG_LED_ONCE:-0}
+
+set_led() {
+	local name="$1" val="$2"
+	local p="$LED_SYSFS/$name/brightness"
+	[ -w "$p" ] && printf '%s\n' "$val" > "$p" 2>/dev/null || true
+}
+
+step_once() {
+	local up=0 flags=0 csq=""
+	if [ -d "$SYS_NET/wwan0" ]; then
+		flags=$(cat "$SYS_NET/wwan0/flags" 2>/dev/null || echo 0)
+		[ $((flags & 1)) -eq 1 ] && up=1
+	fi
+
+	if [ -r "$MODEM_LOG" ]; then
+		csq=$(sed -n 's/.*csq=+CSQ: *\([0-9]*\).*/\1/p' "$MODEM_LOG" 2>/dev/null | tail -n 1)
+	fi
+
+	if [ "$up" -eq 0 ]; then
+		set_led "green:5g" 0
+		set_led "amber:5g" 0
+		set_led "red:5g" 1
+	else
+		case "$csq" in
+			''|99|*[!0-9]*)
+				set_led "green:5g" 1
+				set_led "amber:5g" 0
+				set_led "red:5g" 0
+				;;
+			*)
+				if [ "$csq" -ge 15 ]; then
+					set_led "green:5g" 1; set_led "amber:5g" 0; set_led "red:5g" 0
+				elif [ "$csq" -ge 8 ]; then
+					set_led "green:5g" 0; set_led "amber:5g" 1; set_led "red:5g" 0
+				else
+					set_led "green:5g" 0; set_led "amber:5g" 0; set_led "red:5g" 1
+				fi
+				;;
+		esac
+	fi
+}
+
+while :; do
+	step_once
+	[ "$ONCE" = "1" ] && break
+	sleep "$POLL_S"
+done

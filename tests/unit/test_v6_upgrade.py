@@ -120,8 +120,9 @@ class V6UpgradeTests(unittest.TestCase):
         cls.valid_bundle_a2 = cls._build_tar_into(
             cls.class_tmp / "valid_a2.tar", cls.class_seed, cls.boot_32m, cls.boot_32m_sha, rfs, "6.0.0-alpha.2"
         )
+        tiny_boot = make_boot_image(8192)
         cls.tampered_bundle_a2 = cls._build_tar_into(
-            cls.class_tmp / "tampered_a2.tar", cls.class_seed, cls.boot_32m, cls.boot_32m_sha, rfs, "6.0.0-alpha.2",
+            cls.class_tmp / "tampered_a2.tar", cls.class_seed, tiny_boot, sha256_bytes(tiny_boot), rfs, "6.0.0-alpha.2",
             rootfs_sha_override="a" * 64,
         )
 
@@ -362,7 +363,7 @@ class V6UpgradeTests(unittest.TestCase):
         self.assertFalse((self.upd / "trial").exists())
         self.assertFalse((self.upd / "state").exists())
 
-        r_tamper = self._run(UPGRADE_BIN, "verify", msys_path(self.tampered_bundle_a2))
+        r_tamper = self._run(UPGRADE_BIN, "verify", msys_path(self.tampered_bundle_a2), LG_BOOT_SIZE="8192")
         self.assertNotEqual(r_tamper.returncode, 0)
         self.assertIn("rootfs.squashfs sha256 mismatch", r_tamper.stderr)
 
@@ -406,8 +407,9 @@ class V6UpgradeTests(unittest.TestCase):
         rfs_payload = make_squashfs(8192, marker=7)
         # Seed dirty non-zero bytes past 64 KiB on p39 to verify 1 MiB overlay-tail clear.
         self.p39.write_bytes(b"\xff" * (2 * 1024 * 1024))
+        fast_bundle = self._make_bundle("fast_a2.tar", boot_bytes=make_boot_image(8192), rootfs_bytes=rfs_payload, version="6.0.0-alpha.2")
 
-        res = self._run(UPGRADE_BIN, "apply", msys_path(self.valid_bundle_a2), "--no-backup", "--trial", "450")
+        res = self._run(UPGRADE_BIN, "apply", msys_path(fast_bundle), "--no-backup", "--trial", "450", LG_BOOT_SIZE="8192")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("reboot", self.events.read_text(encoding="utf-8"))
         self.assertEqual(self.p26.read_bytes(), p26_before, "active slot p26 must remain untouched")

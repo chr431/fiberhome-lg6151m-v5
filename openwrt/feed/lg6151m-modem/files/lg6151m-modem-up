@@ -1,0 +1,224 @@
+#!/bin/sh
+# lg6151m-modem-up - OpenWrt V6 native 5G CCCI bootstrap and MIPC data-call bring-up.
+# Runs the V6-built platform daemons (lg6151m-rpcd, lg6151m-mdfs, lg6151m-modem-nvram,
+# lg6151m-mdboot, lg6151m-modemd --state-dir /run/lg6151m) and leaves route/DNS policy
+# to netifd (lg6151m_5g.sh) with zero V5 paths and zero hardcoded public DNS.
+set -u
+
+RUN_DIR=${LG_RUN_DIR:-/run/lg6151m}
+LOG_DIR=${LG_LOG_DIR:-/data/v6/logs}
+LOG=${LG_MODEM_LOG:-$LOG_DIR/modem-up.log}
+CONF=${LG_MODEM_CONF:-/etc/lg6151m/modem.conf}
+MODEMD=${LG_MODEMD:-/usr/sbin/lg6151m-modemd}
+NVRAM=${LG_NVRAM_SHIM:-/usr/sbin/lg6151m-modem-nvram}
+RPCD=${LG_RPCD:-/usr/sbin/lg6151m-rpcd}
+MDFS=${LG_MDFS:-/usr/sbin/lg6151m-mdfs}
+MDBOOT=${LG_MDBOOT:-/usr/sbin/lg6151m-mdboot}
+CMDLINE=${LG_CMDLINE:-/proc/cmdline}
+SYS_NET=${LG_SYS_NET:-/sys/class/net}
+
+export LG_RUN_DIR="$RUN_DIR"
+mkdir -p "$RUN_DIR" "$LOG_DIR" "${LOG%/*}" 2>/dev/null || true
+
+say() {
+	printf '%s %s\n' "$(date -u +%H:%M:%S 2>/dev/null || echo -)" "$*" | tee -a "$LOG"
+}
+
+md1() {
+	awk -F: '{print $2}' /sys/kernel/ccci/boot 2>/dev/null | awk '{print $1}' | head -n 1
+}
+
+at() {
+	"$MODEMD" --state-dir "$RUN_DIR" --wan-map "$RUN_DIR/wan.map" \
+		--port wwan --query at --at-cmd "$1" 2>&1 | sed -n 's/^at\.rsp=//p'
+}
+
+KEEP_MARKER="$RUN_DIR/modem.keep"
+rm -f "$KEEP_MARKER" 2>/dev/null || true
+trap 'touch "${KEEP_MARKER:-/run/lg6151m/modem.keep}" 2>/dev/null || true' EXIT
+[ "${LG_MODEM_SETTLE:-1}" != "0" ] && sleep 1
+
+say "== start, md1=$(md1)"
+
+LOG_MAX=${LG_LOG_MAX:-8388608}
+LOG_KEEP=${LG_LOG_KEEP:-1048576}
+trim_log() {
+	local f=$1 sz
+	[ -f "$f" ] || return 0
+	sz=$(wc -c < "$f" 2>/dev/null || echo 0)
+	[ "${sz:-0}" -gt "$LOG_MAX" ] 2>/dev/null || return 0
+	tail -c "$LOG_KEEP" "$f" > "$f.1" 2>/dev/null
+	: > "$f" 2>/dev/null
+}
+trim_log "$LOG_DIR/lg6151m-mdfs.log"
+trim_log "$LOG_DIR/lg6151m-rpcd.log"
+trim_log "$LOG_DIR/lg6151m-mdboot.log"
+
+if [ -z "${LG_SKIP_NVRAM_MOUNTS:-}" ]; then
+	mountpoint -q /mnt || mount -t tmpfs tmpfs /mnt 2>/dev/null
+	mkdir -p /dev/block /mnt/vendor/nvcfg /mnt/vendor/nvdata /mnt/vendor/protect_f /mnt/vendor/protect_s 2>/dev/null
+
+	SLOT=a
+	case " $(cat "$CMDLINE" 2>/dev/null) " in
+		*" bootslot=b "*) SLOT=b ;;
+		*" bootslot=a "*) SLOT=a ;;
+	esac
+	if [ "$SLOT" = b ]; then
+		SLOT_PAIRS="28:md1img_b 29:md1dsp_b 9:mcf1_b 10:mcf2_b"
+	else
+		SLOT_PAIRS="15:md1img_a 16:md1dsp_a 7:mcf1_a 8:mcf2_a"
+	fi
+	for pair in "3:nvcfg" "4:nvdata" "5:protect1" "6:protect2" "13:nvram" $SLOT_PAIRS "12:para" "1:proinfo" "42:qraw"; do
+		n=${pair%%:*}; name=${pair##*:}
+		[ -e "/dev/block/$name" ] || ln -sfn "/dev/mmcblk0p$n" "/dev/block/$name" 2>/dev/null
+	done
+	ln -sfn "/dev/block/md1img_$SLOT" /dev/block/md1img 2>/dev/null
+	ln -sfn "/dev/block/md1dsp_$SLOT" /dev/block/md1dsp 2>/dev/null
+	for pair in "nvcfg:nvcfg" "nvdata:nvdata" "protect1:protect_f" "protect2:protect_s"; do
+		dev=${pair%%:*}; mnt=${pair##*:}
+		mountpoint -q "/mnt/vendor/$mnt" || mount -n -t ext4 -o rw "/dev/block/$dev" "/mnt/vendor/$mnt" 2>/dev/null
+	done
+	for pair in "mcf1_$SLOT:mdota" "mcf2_$SLOT:mdota2"; do
+		dev=${pair%%:*}; mnt=${pair##*:}
+		mkdir -p "/mnt/vendor/$mnt" 2>/dev/null
+		mountpoint -q "/mnt/vendor/$mnt" || mount -n -t ext4 -o ro,noload "/dev/block/$dev" "/mnt/vendor/$mnt" 2>/dev/null
+	done
+
+	MD_SQ=${LG_MD_SQ:-/data/v6/firmware/vendor-md.sq}
+	MD_OVERRIDE=${LG_MD_OVERRIDE:-/data/v6/etc/md}
+	MD_DIR=${LG_MD_DIR:-/vendor/etc/md}
+	mkdir -p "$MD_DIR" 2>/dev/null
+	if [ -d "$MD_OVERRIDE/apncfg" ] && ! mountpoint -q "$MD_DIR" 2>/dev/null; then
+		mount -n -o bind "$MD_OVERRIDE" "$MD_DIR" 2>/dev/null || true
+	elif [ -f "$MD_SQ" ] && ! mountpoint -q "$MD_DIR" 2>/dev/null; then
+		mount -n -t squashfs -o ro,loop "$MD_SQ" "$MD_DIR" 2>/dev/null || true
+	fi
+
+	views=$(grep -c /mnt/vendor /proc/mounts 2>/dev/null || echo 0)
+	[ "${views:-0}" -ge 4 ] || { say "FAIL vendor NVRAM views not mounted ($views < 4)"; exit 2; }
+fi
+
+start_daemon() {
+	local name=$1; shift
+	if [ -n "$(pidof "$name" 2>/dev/null)" ]; then
+		say "$name already running"
+		return 0
+	fi
+	[ -x "$1" ] || { say "FAIL $1 missing"; return 1; }
+	"$@" >> "$LOG_DIR/$name.log" 2>&1 &
+	say "started $name"
+}
+
+if [ -z "${LG_SKIP_CCCI_BOOT:-}" ]; then
+	start_daemon lg6151m-rpcd "$RPCD" || exit 2
+	start_daemon lg6151m-mdfs "$MDFS" --serve || exit 2
+	sleep 1
+
+	md1_now=$(md1)
+	if [ -x "$NVRAM" ]; then
+		set -- --check
+		[ -d /mnt/vendor/nvdata/md ] && set -- "$@" --nvram-view-present
+		[ -d /mnt/vendor/protect_f/md ] && set -- "$@" --protect-view-present
+		{ [ -e /dev/ccci_ioctl0 ] || [ -e /dev/ccci_fs ]; } && set -- "$@" --ccci-device-present
+		[ -e /dev/block/md1img ] && set -- "$@" --image-evidence
+		[ -n "$(pidof lg6151m-rpcd 2>/dev/null)" ] && set -- "$@" --rpcd-ready
+		[ -n "$md1_now" ] && set -- "$@" --md1-state "$md1_now"
+		"$NVRAM" "$@" --emit-marker /tmp/nvram_init --allow-write \
+			&& say "nvram marker written by lg6151m-modem-nvram (md1=$md1_now)"
+	fi
+
+	if [ -z "$(pidof lg6151m-mdboot 2>/dev/null)" ] && [ -x "$MDBOOT" ]; then
+		"$MDBOOT" --start --marker /tmp/nvram_init --state-timeout 60 >> "$LOG_DIR/lg6151m-mdboot.log" 2>&1 &
+		say "lg6151m-mdboot started pid=$!"
+	fi
+
+	i=0
+	while [ "$i" -lt 20 ]; do
+		[ "$(md1)" = "4" ] && break
+		sleep 2
+		i=$((i + 1))
+	done
+	[ "$(md1)" = "4" ] || { say "FAIL modem stuck at md1=$(md1)"; exit 2; }
+
+	at "AT+CFUN=1" >/dev/null 2>&1 || true
+	sleep 2
+	say "csq=$(at 'AT+CSQ' | head -n 1)"
+fi
+
+APN=$(sed -n 's/^apn=//p' "$CONF" 2>/dev/null | head -n 1 | tr -d '\r')
+AUTO=0
+case "$APN" in
+	''|auto) AUTO=1; APN="" ;;
+esac
+IP_TYPE=$(sed -n 's/^ip_type=//p' "$CONF" 2>/dev/null | head -n 1 | tr -d '\r')
+case "$IP_TYPE" in
+	1|2|3) ;;
+	*) IP_TYPE=1 ;;
+esac
+
+dial() {
+	"$MODEMD" --state-dir "$RUN_DIR" --wan-map "$RUN_DIR/wan.map" \
+		--port mipc_wan_cli --register mipc_wan_cli --vendor-shape --dial --apn "$1" --ip-type "$IP_TYPE" 2>&1
+}
+
+PLAN=$(dial "$APN")
+RC=$?
+if [ "$RC" != 0 ] && [ "$AUTO" = 1 ]; then
+	GUESS=$(at 'AT+CGDCONT?' | tr -d '\r' \
+		| sed -n 's/^+CGDCONT: [0-9][0-9]*,"[^"]*","\([^"]*\)".*/\1/p' \
+		| grep -v '^$' | head -n 1)
+	if [ -n "$GUESS" ]; then
+		APN=$GUESS
+		PLAN=$(dial "$APN")
+		RC=$?
+	else
+		say "FAIL no apn available; set apn in $CONF"
+		exit 1
+	fi
+fi
+say "dial rc=$RC"
+[ "$RC" = 0 ] || { say "FAIL dial failed"; exit 3; }
+
+get_field() { printf '%s\n' "$PLAN" | sed -n "s/^dial\.$1=//p" | head -n 1 | tr -d '\r'; }
+IF=$(get_field ifname); ADDR=$(get_field v4_addr); PREFIX=$(get_field v4_prefix)
+GW=$(get_field v4_gw); MTU=$(get_field mtu); DNS1=$(get_field v4_dns1)
+[ -n "$IF" ] && [ -n "$ADDR" ] || { say "FAIL dial answer has no interface"; exit 4; }
+[ -n "$MTU" ] || MTU=1500
+say "bearer $IF $ADDR/$PREFIX gw=$GW mtu=$MTU dns=$DNS1"
+
+MAP="$RUN_DIR/wan.map"
+ORIG=$IF
+LAST_ORIG=""; LAST_NAME=""
+[ -f "$MAP" ] && read -r LAST_ORIG LAST_NAME < "$MAP" 2>/dev/null || true
+
+if [ ! -d "$SYS_NET/$IF" ]; then
+	if [ -n "$LAST_NAME" ] && [ -d "$SYS_NET/$LAST_NAME" ]; then
+		IF=$LAST_NAME
+	elif [ -d "$SYS_NET/wwan0" ]; then
+		IF=wwan0
+	else
+		say "FAIL dial answered $ORIG but no bearer netdev exists"
+		exit 4
+	fi
+elif [ "$IF" != "wwan0" ]; then
+	if [ -d "$SYS_NET/wwan0" ]; then
+		ip link set wwan0 down 2>/dev/null || true
+		ip addr flush dev wwan0 2>/dev/null || true
+		ip link set wwan0 name "${LAST_ORIG:-wwan-old}" 2>/dev/null || IF=wwan0
+	fi
+	if [ "$IF" != "wwan0" ] && ip link set "$IF" name wwan0 2>/dev/null; then
+		IF=wwan0
+	else
+		IF=wwan0
+	fi
+fi
+
+printf '%s %s\n' "$ORIG" "$IF" > "$MAP" 2>/dev/null || true
+ip route flush dev "$IF" 2>/dev/null || true
+ip addr flush dev "$IF" 2>/dev/null || true
+ip addr replace "$ADDR/$PREFIX" dev "$IF" 2>/dev/null || true
+ip link set "$IF" mtu "$MTU" up 2>/dev/null || true
+
+touch "$KEEP_MARKER" 2>/dev/null || true
+say "== done"
+exit 0
