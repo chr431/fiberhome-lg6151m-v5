@@ -31,14 +31,16 @@ this file; it may not be added under the blanket rule above.
 
 `patches/kernel/` is the kernel series and its only source: the rows in
 [openwrt/kernel/series.map](../openwrt/kernel/series.map) say where each patch
-goes. Two files here are not carried into the V6 tree, each for a measured
-reason (roadmap PR-4.4):
+goes. Two files are worth stating in full, because the first draft of this
+reconciliation got the first one wrong (roadmap PR-4.4):
 
-- **`kernel/0001-mt76-mt7996-drop-global-beacon-gcd.patch` - not carried.** The
-  base tree's own `package/kernel/mt76/patches/999-mt7996-drop-global-beacon-gcd.patch`
-  is this patch with the `drivers/net/wireless/mediatek/mt76/` prefix stripped,
-  byte for byte (both sha256 `1792a9e4…`). Copying it into the tree would be a
-  second copy of a patch the pin already carries.
+- **`kernel/0001-mt76-mt7996-drop-global-beacon-gcd.patch` - carried, path-rewritten.**
+  The mt76 package applies its own patches and they carry no
+  `drivers/net/wireless/mediatek/mt76/` prefix, so the series row strips it and
+  writes `package/kernel/mt76/patches/999-mt7996-drop-global-beacon-gcd.patch`.
+  The pin is not a second home: its six mt76 patches (`994`, `994a`, `996`, `997`,
+  `998`, `999-…-skip-cal-free-efuse…`) do not include this one (measured
+  2026-12-13 against `_local/work/lab-kernel/openwrt-mt6990-lg6851f-main.tar.gz`).
 - **`wifi/0001-mt76-mt7996-eeprom-source-log.patch` - retired.** It was applied by
   `tools/build/wifi_module_build.py` to the V5 module tree; that builder went with
   the V5 userspace. On V6 the driver is built by the kernel's mt76 package, whose

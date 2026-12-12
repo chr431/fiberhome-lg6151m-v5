@@ -10,6 +10,24 @@ Status: **accepted 2026-12-12**.
 > the sha256 only when the archive is the custodied copy, and says which check
 > ran.
 
+> Amended 2026-12-13 (the kernel series and the split-back):
+>
+> 1. Decision 1 says every change is "either a row in `openwrt/target/overlay.tsv`
+>    ... or an output of the entry point". There is now a third registry:
+>    `openwrt/kernel/series.map` declares the kernel patch series and the entry
+>    point installs it (`--series-only`), because a row per patch made the
+>    overlay table a second copy of the series. `v6_single_source_check` refuses
+>    a `patches/kernel/` file the map forgets.
+> 2. The `989-*` consolidation was a **lossy** merge, not a reformatting: measured
+>    on 2026-12-13 it carries 468 of the 576 changed lines of the five authority
+>    patches it claimed to squash, and the 108 it dropped are the TX reclaim
+>    machinery (`tx_reclaim_work`, its `INIT_WORK`/`schedule_work`, the
+>    `napi_disable`/`napi_enable` pair, `MTK_TX_RECLAIMING`, the unpolled/early
+>    diagnostic). Splitting it back to `0016`, `0018`, `0019`, `0020`, `0021`
+>    therefore **restores** the authority rather than re-declaring the same
+>    kernel, and the roadmap's device retest of the TX stall scenario is the
+>    acceptance that closes it - it has not been run.
+
 ## Context
 
 V6 replaces the userspace and stands on an OpenWrt tree (ADR-0060) that `main` will carry as `openwrt/`, holding only the overlay's sources and feed ([ADR-0063](0063-generation-model-by-reference.md)). The tree itself is not a build input in the sense V5's are. What is true today, from the scaffold material:
