@@ -51,8 +51,18 @@ REPO_PATH_REF_RE = re.compile(r"\$\([A-Z0-9_]*ROOT\)/([A-Za-z0-9_./-]+)")
 # A path is an override with a default, never a constant (v2.3 decision 2): the
 # checkout is a directory the caller names, and the build tree lives on a
 # native Linux filesystem the caller chooses.
-REPO_DIR_NAME_RE = re.compile("fiberhome-lg6151m-v5-public")
-WORKSTATION_PATH_RE = re.compile(r"/mnt/[a-z]/|/Users/[^/ ]+/|_local/work/owrt-compat-test")
+# Both names the checkout has had: a path that spells either one is wrong the
+# moment the clone is renamed, which is the point of resolving it instead.
+REPO_DIR_NAME_RE = re.compile(r"fiberhome-lg6151m-(?:v5-public|firmware)")
+# A workstation path: a Windows drive, a WSL drive mount, a home directory, or
+# the retired staging directory. Device paths (/mnt/vendor, /root/.ssh) are not
+# in this set - they are the box's, not the workstation's.
+# The lookbehind keeps a URL's scheme ("https://") out of it: a drive letter
+# stands at the start of a path, not in the middle of a word.
+WORKSTATION_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9])[A-Za-z]:[/\\]|/mnt/(?:[a-z]|wsl|host)/|/home/[^/ ]+/|/Users/[^/ ]+/"
+    r"|_local/work/owrt-compat-test"
+)
 
 
 def load_platform_paths(root: Path) -> list[str]:

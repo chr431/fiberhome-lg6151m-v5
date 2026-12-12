@@ -254,6 +254,20 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(
             self.document(venue)["sections"]["list"]["kernel"]["release"], "9.9.9")
 
+    def test_a_flat_artefact_directory_is_its_own_image_directory(self):
+        """An evidence copy of a target directory holds the manifest and the
+        images side by side, with no bin/targets above it: --build-root has to
+        accept that shape, because the 0.6 baseline is stored that way."""
+        venue = self.venue()
+        flat = venue.base / "flat"
+        flat.mkdir(parents=True)
+        _write(flat / "openwrt-x.manifest", "Package: busybox\n")
+        code, _, error = self.run_audit(
+            "--list", "--build-root", str(flat), "--out", str(venue.out))
+        self.assertEqual(code, 2, error)
+        self.assertIn("profiles.json does not exist", error)
+        self.assertNotIn("no bin/targets", error)
+
     def test_a_listed_file_that_was_not_extracted_is_refused(self):
         venue = self.venue()
         self.add_profiles(venue)
