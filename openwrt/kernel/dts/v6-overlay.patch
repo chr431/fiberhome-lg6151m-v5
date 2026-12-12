@@ -1,0 +1,54 @@
+# The V6 board DT: the authority, plus what two V5 patches used to do to it.
+#
+# board/lg6151m/mt6990-fiberhome-lg6151m.dts is the single source of the board
+# DT (ADR-0023, ADR-0062 decision 5) and the prepared tree receives it. Two
+# patches under patches/kernel/ changed it on the way into the V5 kernel; their
+# effect is this file, expressed as a diff against the authority so the DT is
+# still composed from one tracked source (roadmap PR-4.2):
+#
+#   0012  pwmleds: the vendor string `mediatek,pwm-leds` matches no upstream
+#         binding; the pwm-leds driver binds on `pwm-leds`. The three stock
+#         `5g_evb_*` lamps are already disabled in the authority (decision 5;
+#         src/lg6151m-led/lg6151m-led_core.h:4: only `voice` is on this case).
+#   0010  hd3ss3200@47 gains the Type-C connector description and usb@11201000
+#         `dr_mode` becomes `peripheral`: on that port the box is a device.
+#         The controller node itself stays `status = disabled` - it is not
+#         populated on this board (docs/investigations/usb-capability.md:417).
+#
+# Apply with `patch -p1` in the prepared tree, after the board DT is copied.
+--- a/target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts
++++ b/target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts
+@@ -219,7 +219,7 @@
+ 
+ 	/* stock boot DTB lines 77-86: pwmleds */
+ 	pwmleds {
+-		compatible = "mediatek,pwm-leds";
++		compatible = "pwm-leds";
+ 
+ 		backlight {
+ 			label = "lcd-backlight";
+@@ -4468,6 +4468,15 @@
+ 			interrupts = <0x08 0x02>;
+ 			status = "disabled";
+ 			phandle = <0x14b>;
++
++			connector {
++				compatible = "usb-c-connector";
++				label = "USB-C";
++				power-role = "dual";
++				try-power-role = "sink";
++				data-role = "dual";
++				typec-power-opmode = "default";
++			};
+ 		};
+ 	};
+ 
+@@ -4500,7 +4509,7 @@
+ 		#address-cells = <0x02>;
+ 		#size-cells = <0x02>;
+ 		ranges;
+-		dr_mode = "otg";
++		dr_mode = "peripheral";
+ 		maximum-speed = "super-speed-plus";
+ 		mediatek,force-vbus;
+ 		mediatek,clk-mgr;

@@ -13,6 +13,7 @@
 | The three upstream feeds, each at a full commit | [`feeds.lock`](feeds.lock) |
 | Every change the overlay makes to the base tree | [`target/overlay.tsv`](target/overlay.tsv) |
 | The board DT | [`board/lg6151m/mt6990-fiberhome-lg6151m.dts`](../board/lg6151m/mt6990-fiberhome-lg6151m.dts) |
+| The two changes the V6 tree makes to it | [`kernel/dts/v6-overlay.patch`](kernel/dts/v6-overlay.patch) |
 | The board kernel patches | [`patches/kernel/`](../patches/kernel/) |
 | The kernel series the tree receives, and where each patch goes | [`kernel/series.map`](kernel/series.map) |
 | The sysupgrade platform hooks | [`target/base-files/lib/upgrade/platform.sh`](target/base-files/lib/upgrade/platform.sh) |
@@ -25,7 +26,11 @@
 generated value, and the second was a copy of the board DT this repository
 already holds. `openwrt/target/patches-6.18/` does not exist any more: the
 kernel series is declared once in `openwrt/kernel/series.map`, and every patch
-in it is a copy of a file under `patches/kernel/`.
+in it is a copy of a file under `patches/kernel/`. The board DT is composed the
+same way: the entry point copies `board/lg6151m/*.dts` and applies
+`kernel/dts/v6-overlay.patch`, which carries the two changes the V5 kernel made
+with `0010` and `0012` (the Type-C connector and the upstream `pwm-leds`
+binding), and the composition is byte-identical to the DT the box runs.
 `tools/check/v6_single_source_check.py` refuses a file under `openwrt/target/`
 that no registry row names, a patch under `patches/kernel/` that the series map
 forgets, and any file under `openwrt/` that is byte-identical to another.

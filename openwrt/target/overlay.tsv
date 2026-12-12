@@ -3,12 +3,13 @@
 # derived:<token>, pattern:<glob>. Every row names a real source and a reason.
 # The kernel patch series is not here: openwrt/kernel/series.map declares it and
 # v6_prepare_tree.sh installs it (roadmap PR-4.1), so a patch is named once.
+# The board DT is not here either: the script copies board/lg6151m/*.dts and
+# applies openwrt/kernel/dts/v6-overlay.patch to it (roadmap PR-4.2).
 path	kind	source	reason
 target/linux/mediatek/mt6990/base-files/*lg6851f*	remove	pattern:*lg6851f*	foreign lg6851f scripts, data and firmware under the mt6990 base-files; the V6 base-files replace them (ADR-0066 decision 3)
 package/base-files/files/usr/bin/lg6851f-eth-mmio	remove	pattern:lg6851f-eth-mmio	foreign lg6851f helper in the generic base-files package; nothing in the V6 image calls it
 target/linux/mediatek/mt6990/base-files	prune-empty	derived:prune-empty	remove the directories the two deletions above left empty, as the old script's find -delete did
 target/linux/mediatek/mt6990/base-files/lib/upgrade/platform.sh	replace	file:openwrt/target/base-files/lib/upgrade/platform.sh	the LG6151M symmetric A/B sysupgrade hooks replace the vendor platform.sh
-target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts	copy	file:board/lg6151m/mt6990-fiberhome-lg6151m.dts	the board DT is a single tracked source; the tree receives it under the name the device definition asks for
 target/linux/mediatek/mt6990/config-6.18	merge-config-fail-closed	file:openwrt/target/config-6.18-lg6151m.fragment	the board's SPMI, LED, USB, MTU3 and Type-C symbols are merged fail-closed into the target config (ADR-0065)
 target/linux/mediatek/mt6990/config-6.18	merge-config-fail-closed	file:openwrt/target/config-6.18-hardening.fragment	V5 field hardening decisions migrated to V6 and merged fail-closed (ADR-0065)
 target/linux/mediatek/image/mt6990.mk	append-block-if-absent	file:openwrt/target/mt6990-device.mk	the fiberhome_lg6151m device definition and its two extra images are appended once, guarded by the define's name

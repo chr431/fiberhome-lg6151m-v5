@@ -5,6 +5,7 @@
 #   v6_prepare_tree.sh --verify [--dest <dir>]
 #   v6_prepare_tree.sh --plan [--dest <dir>] [--archive <tarball>] [--feed <dir>]
 #   v6_prepare_tree.sh --series-only --dest <dir>
+#   v6_prepare_tree.sh --dts-only --dest <dir>
 #
 # --from-zero refuses a destination that already exists. The base tree is
 # obtained from the pin in sources.lock, verified, unpacked, stripped of the
@@ -39,7 +40,7 @@ OK=0
 ALLOW_DRVFS=0
 
 usage() {
-    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 fail() {
@@ -84,6 +85,7 @@ while [ "$#" -gt 0 ]; do
         --verify) MODE=verify; shift ;;
         --plan) MODE=plan; shift ;;
         --series-only) MODE=series; shift ;;
+        --dts-only) MODE=dts; shift ;;
         --dest) need_value "$1" "$#"; DEST=$2; shift 2 ;;
         --archive) need_value "$1" "$#"; ARCHIVE=$2; shift 2 ;;
         --feed) need_value "$1" "$#"; FEED=$2; shift 2 ;;
@@ -111,11 +113,16 @@ fi
 LOCK=$ROOT/sources.lock
 FEEDS=$ROOT/openwrt/feeds.lock
 REGISTRY=$ROOT/openwrt/target/overlay.tsv
+DTS_SRC=$ROOT/board/lg6151m/mt6990-fiberhome-lg6151m.dts
+DTS_OVERLAY=$ROOT/openwrt/kernel/dts/v6-overlay.patch
+DTS_IN_TREE=target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts
 SERIES=$ROOT/openwrt/kernel/series.map
 [ -f "$LOCK" ] || fail "missing $LOCK"
 [ -f "$FEEDS" ] || fail "missing $FEEDS"
 [ -f "$REGISTRY" ] || fail "missing $REGISTRY"
 [ -f "$SERIES" ] || fail "missing $SERIES"
+[ -f "$DTS_SRC" ] || fail "missing $DTS_SRC"
+[ -f "$DTS_OVERLAY" ] || fail "missing $DTS_OVERLAY"
 
 BASE_ROW=openwrt-mt6990
 BASE_LINE=$(awk -F'\t' -v n="$BASE_ROW" '$1 == n { print; exit }' "$LOCK")
@@ -151,6 +158,23 @@ feed_rows() {
         }
         END { exit bad }
     ' "$FEEDS"
+}
+
+
+apply_dts() {
+    local dest=$1
+    mkdir -p "$(dirname -- "$dest/$DTS_IN_TREE")"
+    cp -p "$DTS_SRC" "$dest/$DTS_IN_TREE"
+    patch -p1 -s -d "$dest" -i "$DTS_OVERLAY" || fail "the DTS overlay does not apply to $DTS_IN_TREE"
+    say "composed $DTS_IN_TREE from the board DT and openwrt/kernel/dts/v6-overlay.patch"
+}
+
+verify_dts() {
+    local dest=$1 expected=$WORK/dts-root
+    mkdir -p "$expected/$(dirname -- "$DTS_IN_TREE")"
+    cp -p "$DTS_SRC" "$expected/$DTS_IN_TREE"
+    patch -p1 -s -d "$expected" -i "$DTS_OVERLAY" || fail "the DTS overlay does not apply to the board DT"
+    cmp -s "$expected/$DTS_IN_TREE" "$dest/$DTS_IN_TREE" || fail "$DTS_IN_TREE is not the board DT plus openwrt/kernel/dts/v6-overlay.patch"
 }
 
 series_rows() {
@@ -614,6 +638,7 @@ from_zero() {
     done < <(overlay_rows)
 
     apply_series "$DEST"
+    apply_dts "$DEST"
 
     if [ -z "$FEED" ]; then
         say "the tree holds the base and the upstream feeds only; pass --feed <dir> to mount a local feed"
@@ -642,6 +667,7 @@ verify_tree() {
     done < <(overlay_rows)
 
     verify_series "$DEST"
+    verify_dts "$DEST"
 
     for name in lg6851f_sign_tool private-key.pem public-key.pem; do
         [ -e "$DEST/$name" ] && fail "the exclusion $name is present"
@@ -656,6 +682,17 @@ verify_tree() {
     else
         say "verify: OK; the tree carries the base and the upstream feeds only (no local feed)"
     fi
+}
+
+dts_only() {
+    [ -n "$DEST" ] || fail "--dts-only needs --dest <dir>"
+    DEST=$(realpath -m -- "$DEST")
+    refuse_slow_fs "$DEST"
+    [ -d "$DEST" ] || fail "destination does not exist: $DEST"
+    WORK=$(mktemp -d)
+    apply_dts "$DEST"
+    OK=1
+    say "the board DT is composed in $DEST; nothing else was touched"
 }
 
 series_only() {
@@ -680,6 +717,7 @@ plan() {
         [ -n "$path" ] || continue
         say "  row: $path ($kind) <- $source"
     done < <(overlay_rows)
+    say "plan: compose $DTS_IN_TREE from $DTS_SRC and $DTS_OVERLAY"
     say "plan: install the kernel series from $SERIES"
     while IFS=$'\t' read -r authority target action reason; do
         [ -n "$action" ] || continue
@@ -703,5 +741,6 @@ case "$MODE" in
     verify) verify_tree ;;
     plan) plan ;;
     series) series_only ;;
+    dts) dts_only ;;
     *) fail "unknown mode: $MODE" ;;
 esac

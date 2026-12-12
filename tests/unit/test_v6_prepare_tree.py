@@ -60,6 +60,18 @@ class V6PrepareTreeTests(unittest.TestCase):
         (self.root / "patches" / "kernel").mkdir(parents=True)
         (self.root / "patches" / "kernel" / "0002-spmi.patch").write_text(
             "--- a/x\n+++ b/x\n", encoding="utf-8")
+        (self.root / "board" / "lg6151m").mkdir(parents=True)
+        (self.root / "board" / "lg6151m" / "mt6990-fiberhome-lg6151m.dts").write_text(
+            "/dts-v1/;\n/ { };\n", encoding="utf-8")
+        (self.root / "openwrt" / "kernel" / "dts").mkdir(parents=True)
+        (self.root / "openwrt" / "kernel" / "dts" / "v6-overlay.patch").write_text(
+            "--- a/target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts\n"
+            "+++ b/target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts\n"
+            "@@ -1,2 +1,3 @@\n"
+            " /dts-v1/;\n"
+            "+/* v6 */\n"
+            " / { };\n",
+            encoding="utf-8")
         (self.root / "feeddir").mkdir()
 
     def run_script(self, *args: str,
@@ -116,6 +128,18 @@ class V6PrepareTreeTests(unittest.TestCase):
         self.assertFalse((patches / "989-old.patch").exists())
         self.assertTrue((patches / "970-keep.patch").exists())
         self.assertIn("installed 1 kernel patches", result.stdout)
+
+    def test_dts_only_composes_the_board_dt_and_its_overlay(self) -> None:
+        """The tree's DT is the board DT plus the overlay patch, composed by the
+        entry point rather than copied by two scripts (roadmap PR-4.2)."""
+        dest = self.root / "tree"
+        dest.mkdir()
+        result = self.run_script("--dts-only", "--dest", str(dest))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        composed = dest / "target" / "linux" / "mediatek" / "dts" / "mt6990-fiberhome-lg6151m.dts"
+        self.assertEqual(composed.read_text(encoding="utf-8"), "/dts-v1/;\n/* v6 */\n/ { };\n")
+        self.assertIn("composed target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts",
+                      result.stdout)
 
     def test_the_destination_defaults_to_owrt_dir(self) -> None:
         """The tree is built where the caller says, and the default is a native
