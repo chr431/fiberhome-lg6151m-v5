@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Refuse a second copy of an overlay source, or a registry row with no source.
+"""Refuse a second copy of an overlay source, a registry row with no source, and
+a kernel patch the series map does not account for.
 
-Two rules, both about `openwrt/target/`:
+Four rules:
 
 1. Every tracked file under `openwrt/target/` is either the registry
    (`overlay.tsv`) or a file a registry row names as its `file:` source. A
@@ -12,14 +13,23 @@ Two rules, both about `openwrt/target/`:
    `lock:` row in `sources.lock` or `openwrt/feeds.lock`, a known
    `derived:` value, or a non-empty `pattern:`. A row that cannot be read is
    refused, not skipped.
+3. `openwrt/kernel/series.map` names every authority patch under
+   `patches/kernel/` exactly once, with a known action, a real authority and a
+   target no other row claims: the series the prepare script installs is the
+   series this file declares, and nothing is left out of it (ADR-0066
+   decision 1).
+4. No file under `openwrt/` is byte-identical to another file there or to an
+   authority patch: a second copy of a source is the shape a stale duplicate
+   takes, and a digest is how it is caught.
 
-Owner: `openwrt/target/overlay.tsv` owns the rows; this tool owns the
-refusal. It reads the registry, the two lock files and the files the rows
-name, and nothing else.
+Owner: `openwrt/target/overlay.tsv` owns the overlay rows and
+`openwrt/kernel/series.map` owns the series; this tool owns the refusal. It
+reads those two files, the two lock files and the files the rows name.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 from pathlib import Path
 
@@ -29,6 +39,10 @@ from _common import ROOT, tracked_files  # noqa: E402
 TARGET = Path("openwrt") / "target"
 REGISTRY = TARGET / "overlay.tsv"
 HEADER = ("path", "kind", "source", "reason")
+SERIES = Path("openwrt") / "kernel" / "series.map"
+SERIES_HEADER = ("authority", "target", "action", "reason")
+SERIES_ACTIONS = ("copy", "copy-strip-prefix", "drop", "not-carried")
+AUTHORITY_DIR = Path("patches") / "kernel"
 LOCK_FILES = (Path("sources.lock"), Path("openwrt") / "feeds.lock")
 DERIVED = {
     "version-from-pin",
@@ -149,17 +163,112 @@ def check_target(root: Path, named: set[str], errors: list[str]) -> list[str]:
     return files
 
 
+def authority_files(root: Path) -> list[str]:
+    """Every tracked file under patches/kernel/, or a walk when git cannot tell."""
+    prefix = AUTHORITY_DIR.as_posix() + "/"
+    files = sorted(name for name in tracked_files(root) if name.startswith(prefix))
+    if files:
+        return files
+    base = root / AUTHORITY_DIR
+    if not base.is_dir():
+        return []
+    return sorted(p.relative_to(root).as_posix() for p in base.rglob("*") if p.is_file())
+
+
+def openwrt_files(root: Path) -> list[str]:
+    """Every tracked file under openwrt/, or a walk when git cannot tell."""
+    files = sorted(name for name in tracked_files(root) if name.startswith("openwrt/"))
+    if files:
+        return files
+    base = root / "openwrt"
+    if not base.is_dir():
+        return []
+    return sorted(p.relative_to(root).as_posix() for p in base.rglob("*") if p.is_file())
+
+
+def check_series(root: Path, errors: list[str]) -> int:
+    """Rule 3: the map names every authority patch once, with a real source."""
+    rel = SERIES
+    try:
+        rows = data_rows(root, rel, SERIES_HEADER)
+    except Refusal as exc:
+        errors.append(str(exc))
+        return 0
+    named: set[str] = set()
+    targets: dict[str, int] = {}
+    for number, cells in rows:
+        if len(cells) != len(SERIES_HEADER):
+            errors.append("%s:%d: malformed row: %d fields, a row has %d"
+                          % (rel.as_posix(), number, len(cells), len(SERIES_HEADER)))
+            continue
+        authority, target, action, reason = cells
+        for label, value in (("authority", authority), ("target", target),
+                             ("action", action), ("reason", reason)):
+            if not value.strip():
+                errors.append("%s:%d: %s is empty" % (rel.as_posix(), number, label))
+        if action not in SERIES_ACTIONS:
+            errors.append("%s:%d: %s: not an action this tool knows (%s)"
+                          % (rel.as_posix(), number, action, ", ".join(SERIES_ACTIONS)))
+            continue
+        if authority != "-":
+            if not (root / authority).is_file():
+                errors.append("%s:%d: %s: no such authority patch"
+                              % (rel.as_posix(), number, authority))
+            if authority in named:
+                errors.append("%s:%d: %s: named twice" % (rel.as_posix(), number, authority))
+            named.add(authority)
+        if action != "not-carried":
+            if target == "-":
+                errors.append("%s:%d: %s: a %s row needs a target"
+                              % (rel.as_posix(), number, action, action))
+            elif target in targets:
+                errors.append("%s:%d: %s: target named twice (first at line %d)"
+                              % (rel.as_posix(), number, target, targets[target]))
+            else:
+                targets[target] = number
+    for name in authority_files(root):
+        if name not in named:
+            errors.append("%s: no row in %s names this authority patch: the series is incomplete"
+                          % (name, rel.as_posix()))
+    return len(rows)
+
+
+def check_duplicates(root: Path, errors: list[str]) -> None:
+    """Rule 4: no file under openwrt/ is a byte-identical second copy."""
+    authorities: dict[str, str] = {}
+    for name in authority_files(root):
+        path = root / name
+        if path.is_file():
+            authorities[hashlib.sha256(path.read_bytes()).hexdigest()] = name
+    seen: dict[str, str] = {}
+    for name in openwrt_files(root):
+        path = root / name
+        if not path.is_file():
+            continue
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest in authorities:
+            errors.append("%s: byte-identical to %s: a second copy of an authority patch"
+                          % (name, authorities[digest]))
+        elif digest in seen:
+            errors.append("%s: byte-identical to %s: one fact, one place"
+                          % (name, seen[digest]))
+        else:
+            seen[digest] = name
+
+
 def check(root: Path) -> int:
     errors: list[str] = []
     named, rows = check_registry(root, errors)
     files = check_target(root, named, errors)
+    series = check_series(root, errors)
+    check_duplicates(root, errors)
     if errors:
         for error in errors:
             print("ERROR v6_single_source_check: " + error)
         print("v6_single_source_check: FAIL (%d errors)" % len(errors))
         return 1
-    print("v6_single_source_check: OK (%d rows, %d files under openwrt/target)"
-          % (rows, len(files)))
+    print("v6_single_source_check: OK (%d rows, %d files under openwrt/target,"
+          " %d series row(s))" % (rows, len(files), series))
     return 0
 
 

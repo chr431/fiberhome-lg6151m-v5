@@ -48,6 +48,18 @@ class V6PrepareTreeTests(unittest.TestCase):
             "the tree version is derived from the pin\n",
             encoding="utf-8",
         )
+        (self.root / "openwrt" / "kernel").mkdir()
+        (self.root / "openwrt" / "kernel" / "series.map").write_text(
+            "authority\ttarget\taction\treason\n"
+            "patches/kernel/0002-spmi.patch\ttarget/linux/mediatek/patches-6.18/980-spmi.patch\t"
+            "copy\tcarried under its V6 target number\n"
+            "-\ttarget/linux/mediatek/patches-6.18/989-old.patch\tdrop\t"
+            "the consolidated copy goes; its authorities are carried separately\n",
+            encoding="utf-8",
+        )
+        (self.root / "patches" / "kernel").mkdir(parents=True)
+        (self.root / "patches" / "kernel" / "0002-spmi.patch").write_text(
+            "--- a/x\n+++ b/x\n", encoding="utf-8")
         (self.root / "feeddir").mkdir()
 
     def run_script(self, *args: str,
@@ -68,6 +80,8 @@ class V6PrepareTreeTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("plan: base tree openwrt-mt6990 " + BASE, result.stdout)
         self.assertIn("row: target/linux/mediatek/dts/board.dts (copy)", result.stdout)
+        self.assertIn("series: patches/kernel/0002-spmi.patch -> "
+                      "target/linux/mediatek/patches-6.18/980-spmi.patch (copy)", result.stdout)
         self.assertIn("src-git packages https://example.invalid/packages.git^" + PACKAGES,
                       result.stdout)
         self.assertIn("no local feed", result.stdout)
@@ -86,6 +100,22 @@ class V6PrepareTreeTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("destination already exists", result.stderr)
         self.assertTrue(dest.is_dir())
+
+    def test_series_only_installs_the_map_and_drops_the_consolidated_copy(self) -> None:
+        """The series has one declaration: --series-only is how an existing tree
+        receives it (roadmap PR-4.1)."""
+        dest = self.root / "tree"
+        patches = dest / "target" / "linux" / "mediatek" / "patches-6.18"
+        patches.mkdir(parents=True)
+        (patches / "989-old.patch").write_text("x\n", encoding="utf-8")
+        (patches / "970-keep.patch").write_text("y\n", encoding="utf-8")
+        result = self.run_script("--series-only", "--dest", str(dest))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((patches / "980-spmi.patch").read_text(encoding="utf-8"),
+                         "--- a/x\n+++ b/x\n")
+        self.assertFalse((patches / "989-old.patch").exists())
+        self.assertTrue((patches / "970-keep.patch").exists())
+        self.assertIn("installed 1 kernel patches", result.stdout)
 
     def test_the_destination_defaults_to_owrt_dir(self) -> None:
         """The tree is built where the caller says, and the default is a native

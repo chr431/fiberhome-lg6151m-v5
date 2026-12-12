@@ -14,18 +14,21 @@
 | Every change the overlay makes to the base tree | [`target/overlay.tsv`](target/overlay.tsv) |
 | The board DT | [`board/lg6151m/mt6990-fiberhome-lg6151m.dts`](../board/lg6151m/mt6990-fiberhome-lg6151m.dts) |
 | The board kernel patches | [`patches/kernel/`](../patches/kernel/) |
+| The kernel series the tree receives, and where each patch goes | [`kernel/series.map`](kernel/series.map) |
 | The sysupgrade platform hooks | [`target/base-files/lib/upgrade/platform.sh`](target/base-files/lib/upgrade/platform.sh) |
 | The kernel config fragment | [`target/config-6.18-lg6151m.fragment`](target/config-6.18-lg6151m.fragment) |
 | The device definition block | [`target/mt6990-device.mk`](target/mt6990-device.mk) |
-| The consolidated MT6990 TX patch | [`target/patches-6.18/989-net-ethernet-mtk_soc_eth-mt6990-tx-fixes.patch`](target/patches-6.18/989-net-ethernet-mtk_soc_eth-mt6990-tx-fixes.patch) |
 | The build seed | [`configs/lg6151m-v6.defconfig`](configs/lg6151m-v6.defconfig) |
 | The pinned LuCI theme | the `luci-theme-argon-3.2.1` row of [`sources.lock`](../sources.lock) |
 
 `openwrt/VERSION` and `openwrt/target/dts/` are not tracked: the first is a
 generated value, and the second was a copy of the board DT this repository
-already holds. The only file under `openwrt/target/patches-6.18/` is the
-consolidated 989 patch, which has no other home. `tools/check/v6_single_source_check.py`
-refuses a file under `openwrt/target/` that no registry row names.
+already holds. `openwrt/target/patches-6.18/` does not exist any more: the
+kernel series is declared once in `openwrt/kernel/series.map`, and every patch
+in it is a copy of a file under `patches/kernel/`.
+`tools/check/v6_single_source_check.py` refuses a file under `openwrt/target/`
+that no registry row names, a patch under `patches/kernel/` that the series map
+forgets, and any file under `openwrt/` that is byte-identical to another.
 
 ## The commands
 
@@ -98,10 +101,11 @@ tree's content.
 
 Where a copy was byte-identical to a single source, the row names that source
 and the name the tree gives it: the board DT comes from `board/` and the
-twelve board patches from `patches/kernel/`. The consolidated 989 patch is not
-byte-identical to any one source, so it is tracked under
-`target/patches-6.18/` and its row names it; the mt76 patch is the
-path-rewritten form of `patches/kernel/0001`, and its row names that source
+twelve board patches from `patches/kernel/` through the series map. The series
+map is the only declaration of the kernel patch set: it carries the five TX
+patches that `989-*` had compressed into one (decision 4 of the v2.3 plan), so
+the consolidated copy is gone and no patch is carried twice. The mt76 patch is
+the path-rewritten form of `patches/kernel/0001`, and its row names that source
 and the rewrite.
 
 ## Deliberately not here yet

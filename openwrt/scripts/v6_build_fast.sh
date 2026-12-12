@@ -132,6 +132,13 @@ sync_platform_sh() {
     chmod 0755 "$dst"
 }
 
+# The kernel patch series is installed from openwrt/kernel/series.map, the only
+# declaration of it (roadmap PR-4.1): the entry point that prepares a tree from
+# zero also reinstalls the series into a tree that already exists.
+install_series() {
+    bash "$REPO_ROOT/openwrt/scripts/v6_prepare_tree.sh" --series-only --dest "$OWRT_DIR"
+}
+
 pack_sysupgrade() {
     local boot_img="$STAGE_DIR/boot-v6.img"
     local rootfs_img="$STAGE_DIR/rootfs-v6.squashfs"
@@ -318,8 +325,7 @@ case "$MODE" in
         cd "$OWRT_DIR"
         sync_dts
         sync_kcfg
-        cp "$REPO_ROOT"/openwrt/target/patches-6.18/*.patch \
-            "$OWRT_DIR/target/linux/mediatek/patches-6.18/"
+        install_series
         make target/linux/compile -j"$JOBS" LG_REPO_ROOT="$REPO_ROOT"
         pack_and_sign_boot
         ;;
@@ -329,8 +335,7 @@ case "$MODE" in
         sync_dts
         sync_kcfg
         sync_platform_sh
-        cp "$REPO_ROOT"/openwrt/target/patches-6.18/*.patch \
-            "$OWRT_DIR/target/linux/mediatek/patches-6.18/"
+        install_series
         make package/feeds/lg6151m/lg6151m-base-files/clean LG_REPO_ROOT="$REPO_ROOT" LG_V6_VERSION="$LG_V6_VERSION"
         make target/linux/compile \
             package/base-files/compile \

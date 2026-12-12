@@ -32,6 +32,13 @@ LOCK = (
     % ("ab" * 32)
 )
 
+SERIES = (
+    "# the kernel series\n"
+    "authority\ttarget\taction\treason\n"
+    "patches/kernel/0002-spmi.patch\ttarget/linux/mediatek/patches-6.18/980-spmi.patch\tcopy\t"
+    "carried under its V6 target number\n"
+)
+
 
 def load_module():
     spec = importlib.util.spec_from_file_location(
@@ -45,12 +52,19 @@ class V6SingleSourceCheckTests(unittest.TestCase):
     def setUp(self) -> None:
         self.mod = load_module()
 
-    def venue(self, registry: str = REGISTRY, source: bool = True) -> Path:
+    def venue(self, registry: str = REGISTRY, source: bool = True,
+              series: str = SERIES, authority: bool = True) -> Path:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         (root / "openwrt" / "target").mkdir(parents=True)
         (root / "openwrt" / "target" / "overlay.tsv").write_text(registry, encoding="utf-8")
+        (root / "openwrt" / "kernel").mkdir()
+        (root / "openwrt" / "kernel" / "series.map").write_text(series, encoding="utf-8")
+        (root / "patches" / "kernel").mkdir(parents=True)
+        if authority:
+            (root / "patches" / "kernel" / "0002-spmi.patch").write_text(
+                "--- a/x\n+++ b/x\n", encoding="utf-8")
         (root / "sources.lock").write_text(LOCK, encoding="utf-8")
         (root / "openwrt" / "feeds.lock").write_text(
             "feed\turl\tcommit\n", encoding="utf-8")
@@ -76,17 +90,28 @@ class V6SingleSourceCheckTests(unittest.TestCase):
         printed, rc = self.run_check(self.venue())
         self.assertEqual(rc, 0, printed)
         self.assertIn("OK (4 rows, 2 files", printed)
+        self.assertIn("1 series row(s)", printed)
 
     def test_rule_a_refuses_an_unregistered_file_under_target(self) -> None:
         root = self.venue()
         (root / "openwrt" / "target" / "stray.patch").write_text("x\n", encoding="utf-8")
         self.refused(root, "openwrt/target/stray.patch", "has no row")
+        # a second copy is the same defect in the shape a stale duplicate takes
+        root = self.venue()
+        (root / "openwrt" / "target" / "copy.sh").write_bytes(
+            (root / "openwrt" / "target" / "source.sh").read_bytes())
+        self.refused(root, "byte-identical to openwrt/target/copy.sh: one fact, one place")
 
     def test_rule_b_refuses_a_source_that_does_not_exist(self) -> None:
         registry = REGISTRY.replace("file:openwrt/target/source.sh",
                                     "file:openwrt/target/missing.sh")
         self.refused(self.venue(registry=registry, source=False),
                      "no such file: openwrt/target/missing.sh")
+        # and the series map: an authority that is not there, and one it forgets
+        root = self.venue(series=SERIES.replace("0002-spmi.patch", "0009-gone.patch"),
+                          authority=False)
+        (root / "patches" / "kernel" / "0003-extra.patch").write_text("y\n", encoding="utf-8")
+        self.refused(root, "no such authority patch", "the series is incomplete")
 
     def test_rule_b_refuses_an_empty_reason_and_unknown_source(self) -> None:
         registry = REGISTRY.replace("the tree version is derived from the pin", "")
@@ -100,6 +125,12 @@ class V6SingleSourceCheckTests(unittest.TestCase):
         printed, rc = self.run_check(root)
         self.assertEqual(rc, 1)
         self.assertIn("openwrt/target/overlay.tsv: cannot read it", printed)
+
+        root = self.venue()
+        (root / "openwrt" / "kernel" / "series.map").unlink()
+        printed, rc = self.run_check(root)
+        self.assertEqual(rc, 1)
+        self.assertIn("openwrt/kernel/series.map: cannot read it", printed)
 
         root = self.venue(registry="")
         printed, rc = self.run_check(root)
