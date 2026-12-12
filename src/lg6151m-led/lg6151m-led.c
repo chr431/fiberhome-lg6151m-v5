@@ -26,18 +26,14 @@
 #include <unistd.h>
 
 static const char *const led_names[LG_LED_COUNT] = {
-    "lg6851f:wifi",    /* LG_LED_WIFI */
-    "lg6851f:4g-good", /* LG_LED_4G_GREEN */
-    "lg6851f:4g-fair", /* LG_LED_4G_AMBER */
-    "lg6851f:4g-bad",  /* LG_LED_4G_RED */
-    /* Physical order is green/amber/red (V4 FINDINGS: gpio 475/473/474).
-     * The DT labels "5g-fair" and "5g-bad" are historical node names; keep
-     * the literal strings here for test_board_io_registry parsing while
-     * lg6151m-led_core.h maps them to LG_LED_5G_GREEN/AMBER/RED. */
-    "lg6851f:5g-good", /* LG_LED_5G_GREEN */
-    "lg6851f:5g-bad",  /* LG_LED_5G_AMBER (orange) */
-    "lg6851f:5g-fair", /* LG_LED_5G_RED (red) */
-    "5g_evb_voice",    /* LG_LED_WAN: the front panel's top lamp (WAN) */
+    "green:wifi", /* LG_LED_WIFI */
+    "green:4g",   /* LG_LED_4G_GREEN */
+    "amber:4g",   /* LG_LED_4G_AMBER */
+    "red:4g",     /* LG_LED_4G_RED */
+    "green:5g",   /* LG_LED_5G_GREEN */
+    "amber:5g",   /* LG_LED_5G_AMBER */
+    "red:5g",     /* LG_LED_5G_RED */
+    "green:wan",  /* LG_LED_WAN */
 };
 
 #define STATE_READ_CAP (256 * 1024)

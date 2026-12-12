@@ -19,18 +19,16 @@ mkdir -p "$OUT"
 # shellcheck disable=SC2086
 "$CC" $CFLAGS $INC -c "$ROOT/src/lg6151m-fan/fan_core.c" -o "$OUT/fan_core.o"
 # shellcheck disable=SC2086
-"$CC" $CFLAGS $INC -c "$ROOT/src/common/lg_ipc.c" -o "$OUT/v5ipc_fan.o"
+"$CC" $CFLAGS $INC -DLG_SINK_V6 -c "$ROOT/src/common/lg_sink_v6.c" -o "$OUT/lg_sink_v6_fan.o"
 # shellcheck disable=SC2086
-"$CC" $CFLAGS $INC -c "$ROOT/src/v5state/v5_sink.c" -o "$OUT/lg_sink_v5_fan.o"
+"$CC" $CFLAGS $INC -DLG_SINK_V6 -c "$ROOT/src/common/lg_json.c" -o "$OUT/lg_json_fan.o"
 # shellcheck disable=SC2086
-"$CC" $CFLAGS $INC -c "$ROOT/src/common/lg_json.c" -o "$OUT/v5json_fan.o"
+"$CC" $CFLAGS $INC -DLG_SINK_V6 -c "$ROOT/src/common/lg_util.c" -o "$OUT/lg_util_fan.o"
 # shellcheck disable=SC2086
-"$CC" $CFLAGS $INC -c "$ROOT/src/common/lg_util.c" -o "$OUT/v5util_fan.o"
+"$CC" $CFLAGS $INC -DLG_SINK_V6 -c "$ROOT/src/lg6151m-fan/lg6151m-fan.c" -o "$OUT/lg6151m_fan_main.o"
 # shellcheck disable=SC2086
-"$CC" $CFLAGS $INC -c "$ROOT/src/lg6151m-fan/lg6151m-fan.c" -o "$OUT/v5fan_main.o"
-# shellcheck disable=SC2086
-"$CC" $CFLAGS "$OUT/v5fan_main.o" "$OUT/fan_core.o" "$OUT/v5ipc_fan.o" "$OUT/lg_sink_v5_fan.o" \
-    "$OUT/v5json_fan.o" "$OUT/v5util_fan.o" -o "$OUT/v5fan"
+"$CC" $CFLAGS "$OUT/lg6151m_fan_main.o" "$OUT/fan_core.o" "$OUT/lg_sink_v6_fan.o" \
+    "$OUT/lg_json_fan.o" "$OUT/lg_util_fan.o" -o "$OUT/v5fan"
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT INT TERM
@@ -56,7 +54,7 @@ FAN="$WORK/hwmon/hwmon0"
 ZONE="$WORK/thermal/thermal_zone0/temp"
 # shellcheck disable=SC2086
 COMMON="--thermal-root $WORK/thermal --hwmon-root $WORK/hwmon --conf $WORK/fan.conf \
---beat $WORK/fan.beat --state-socket $WORK/none.sock --log-socket $WORK/none.sock"
+--beat $WORK/fan.beat --state-dir $WORK/state"
 
 checks=0
 fail() {
@@ -135,8 +133,7 @@ expect "a clean stop restores the boot speed" "100" "$(cat "$FAN/pwm1")"
 
 # A board with no tach fan: nothing is driven and the service row sees it.
 if "$OUT/v5fan" --once --thermal-root "$WORK/thermal" --hwmon-root "$WORK/quiet" \
-        --conf "$WORK/fan.conf" --beat "$WORK/fan.beat" --state-socket "$WORK/none.sock" \
-        --log-socket "$WORK/none.sock" > "$WORK/quiet.out" 2>&1; then
+        --conf "$WORK/fan.conf" --beat "$WORK/fan.beat" --state-dir "$WORK/state" > "$WORK/quiet.out" 2>&1; then
     fail "a board without a tach fan must exit non-zero"
 fi
 expect "the tach-less fan is left alone" "100" "$(cat "$WORK/quiet/hwmon0/pwm1")"

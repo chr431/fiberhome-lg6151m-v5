@@ -25,8 +25,8 @@ fork's pin without a patch pile, and what does musl cost?
   `CC`. Probed and switched off because the fork's package does not require
   them here: SELinux, libtirpc, libbpf, libelf, libmnl, Berkeley DB,
   libcap. No extra source is needed.
-- Tool: [iproute2_build.sh](../../tools/build/iproute2_build.sh); contract:
-  [test_iproute2_build.py](../../tests/unit/test_iproute2_build.py).
+- Tool: `tools/build/iproute2_build.sh`; contract:
+  `tests/unit/test_iproute2_build.py`.
 - Host: WSL2 Ubuntu 24.04, `aarch64-linux-musl-gcc` 11.2.1, host gcc only
   for the netem table step.
 

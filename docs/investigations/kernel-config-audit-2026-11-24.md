@@ -340,7 +340,7 @@ but unset policies; they are left out of this round on purpose.
 - One of the two gate defects this audit earns is in place: the host test that
   parses every patch ([test_kernel_patches.py](../../tests/unit/test_kernel_patches.py)),
   and so is the other: `kernel_build.sh` now runs
-  [config_resolved.py](../../tools/build/config_resolved.py) between
+  `tools/build/config_resolved.py` between
   `olddefconfig` and the build, and the field profile is 312/312
   ((local workstation capture)). On the retired dev profile
   the gate fails with exactly the eleven symbols this audit counted - the check

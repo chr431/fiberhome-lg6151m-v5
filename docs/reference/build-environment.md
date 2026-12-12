@@ -34,8 +34,8 @@ keep kernel build trees on the Linux filesystem rather than `/mnt/c` or `/mnt/d`
 |---|---|---|
 | Linux kernel (`6.18.44-v5`) | `gcc-aarch64-linux-gnu` (`13.3.0`), `binutils-aarch64-linux-gnu` (`2.42`) | [kernel-build-governance.md](kernel-build-governance.md), [p1-build.md](../archive/runbooks/p1-build.md) |
 | Static musl userspace (`src/`, `dnsmasq`, `nftables`, `openssl`, `lua`, `iproute2`, `ubus`, `usign`, `dropbear`) | `aarch64-linux-musl-cross` under `_local/toolchains/aarch64-linux-musl-cross` (or override `CROSS_BIN`) | [toolchain.lock](../../toolchain.lock) |
-| BusyBox applet enumeration | `qemu-aarch64-static` (`qemu-user-static`) | [busybox_build.sh](../../tools/build/busybox_build.sh) |
-| Rootfs packing (`zstd -19`) | `squashfs-tools` with ZSTD support (`mksquashfs`, `unsquashfs`) | [rootfs_release.py](../../tools/build/rootfs_release.py) |
+| BusyBox applet enumeration | `qemu-aarch64-static` (`qemu-user-static`) | `tools/build/busybox_build.sh` |
+| Rootfs packing (`zstd -19`) | `squashfs-tools` with ZSTD support (`mksquashfs`, `unsquashfs`) | `tools/build/rootfs_release.py` |
 | Signed `.v5u` OTA bundles | `usign` + your own signing key matching `rootfs/etc/v5/keys/update.pub` | [update.md](../runbooks/update.md) |
 | MTK `p25` boot image signing | Python 3 + `cryptography`; vendor cert1 block and IMAGE test key as local inputs (not redistributed) | [boot-image-signing.md](boot-image-signing.md) |
 

@@ -334,7 +334,7 @@ finds `trial` in the GET view and shows it again.
 the box through this uplink loses that path until the change is confirmed,
 and a wrong address costs the uplink for the window. An operator on the LAN
 keeps the session - the firewall admits only DHCP on the uplink port
-([nft.json](../../configs/net/nft.json)).
+(`configs/net/nft.json`).
 
 The Home page lists the link's two settings with the rest of what can be
 changed.

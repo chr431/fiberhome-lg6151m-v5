@@ -119,10 +119,10 @@ anything
 **What changed.**
 
 1. `ap_isolate` is removed from
-   [hostapd-guest.conf](../../configs/wifi/hostapd-guest.conf). It isolated
+   `configs/wifi/hostapd-guest.conf`. It isolated
    the guests from each other, which is not an isolation anyone asked for.
 2. The network model sets `net.bridge.bridge-nf-call-iptables` and
-   `bridge-nf-call-ip6tables` to 0 ([net.json](../../configs/net/net.json)),
+   `bridge-nf-call-ip6tables` to 0 (`configs/net/net.json`),
    so a zone's bridge is the one L2 segment this ADR assumed it was.
 
 **What did not change, and why it holds.** The guest is kept from the main

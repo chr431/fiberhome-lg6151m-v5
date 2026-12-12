@@ -62,12 +62,11 @@ class RepositoryCoverageTest(unittest.TestCase):
         files = toollint.tracked_shell_files()
         names = {p.relative_to(ROOT).as_posix() for p in files}
         with self.subTest(case="the shell set is not collapsed"):
-            self.assertGreater(len(files), 40, "the tracked shell set collapsed")
-        # The scripts the audit named as outside the old coverage.
-        for expected in ("configs/update/update-init.sh",
-                         "rootfs/usr/sbin/v5wan-apply.sh",
-                         "rootfs/usr/sbin/v5wifi-apply.sh",
-                         "src/lg6151m-modem/lg6151m-modem-up.sh"):
+            self.assertGreater(len(files), 15, "the tracked shell set collapsed")
+        for expected in ("openwrt/scripts/v6_prepare_tree.sh",
+                         "openwrt/scripts/v6_build_fast.sh",
+                         "openwrt/feed/lg6151m-slot/files/usr/sbin/lg6151m-slot",
+                         "openwrt/feed/lg6151m-modem/files/lg6151m-modem-up"):
             with self.subTest(case="%s is covered" % expected):
                 self.assertIn(expected, names)
 

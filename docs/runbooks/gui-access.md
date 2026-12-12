@@ -175,7 +175,7 @@ survives a daemon restart and a firewall repair.
   address behind the venue's NAT, so a forward is proved from the LAN side.
 
 The **QoS** page (`#/qos`) is another writer: it edits
-`/data/v5/etc/qos.json` (`v5.qos.v1`), which [v5qos](../../src/v5qos/v5qos.c)
+`/data/v5/etc/qos.json` (`v5.qos.v1`), which v5qos (`src/v5qos/v5qos.c`)
 owns - it judges the document, applies one pass with `tc` and reads the kernel
 back, and the page shows that answer. An aggregate limit is **one queue on the
 path** (the device carrying the default route, plus `ifb0` for download), not
@@ -273,7 +273,7 @@ through it - and a screenshot arrives as a file, so the evidence directory gets
 the file rather than a person's description.
 
 **When the certificate warning is the blocker, use the venue.**
-[tests/unit/web_fixture.py](../../tests/unit/web_fixture.py) serves the real
+`tests/unit/web_fixture.py` serves the real
 bundle from `rootfs/usr/share/v5web` on loopback against a stubbed API and the
 daemon's own CSP, so the pages render in a browser with no box, no credential and
 no certificate to accept:

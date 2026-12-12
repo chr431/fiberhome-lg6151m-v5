@@ -30,9 +30,9 @@ toolchain the rest of the tree uses, without adopting OpenWrt's buildroot?
   (`openwrt/libubox`, `openwrt/ubus`, `openwrt/uci`) and json-c 0.18
   `-nodoc` from the URL the fork's package uses. The `-nodoc` tarball
   carries no `configure`, so json-c is built with its CMakeLists.
-- The tool is [openwrt_plane_build.sh](../../tools/build/openwrt_plane_build.sh);
+- The tool is `tools/build/openwrt_plane_build.sh`;
   its host-side contract is
-  [test_openwrt_plane_build.py](../../tests/unit/test_openwrt_plane_build.py).
+  `tests/unit/test_openwrt_plane_build.py`.
 - Host: WSL2 Ubuntu 24.04, `aarch64-linux-musl-cross` GCC 11.2.1, cmake
   3.28.3, at `/root/plane-src` + `/root/plane-build`.
 
@@ -127,7 +127,7 @@ build timestamp reaches an artifact.
 
 `tests/unit/c/run_plane_app_tests.sh` builds an OpenWrt-style application
 against the plane (libubox uloop + libubus object registration,
-[test_plane_app.c](../../tests/unit/c/test_plane_app.c)), starts a real
+`tests/unit/c/test_plane_app.c`), starts a real
 `ubusd`, publishes `plane.test`, and calls it with the `ubus` CLI:
 
 ```text
@@ -136,7 +136,7 @@ PLANE_APP_OK: plane.test answered {"answer":"pong"}
 ```
 
 Three consecutive runs answered; the Python wrapper
-([test_plane_app.py](../../tests/unit/test_plane_app.py)) drives it through
+(`tests/unit/test_plane_app.py`) drives it through
 WSL and skips when the venue is absent. Two venue facts came out and are
 encoded in the runner:
 

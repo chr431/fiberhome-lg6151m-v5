@@ -48,7 +48,7 @@ into the image and records every hash in the release manifest:
 | `/usr/sbin/hostapd` | hostapd 2.12, static-pie, OpenSSL 3.0.16, SAE, 11ax/be | `357ded9b…` |
 | `/usr/sbin/nft` | nftables 1.1.7 static, mini-gmp | `a513b440…` |
 | `…/mt7996/mt7996e.ko` | E13-patched build for 6.18.44-v5 | `066541cf…` |
-| `/lib/firmware/mediatek/mt7996/mt7992_*.bin` | official linux-firmware | [p4-firmware-inventory](../../packages/p4-firmware-inventory.tsv) |
+| `/lib/firmware/mediatek/mt7996/mt7992_*.bin` | official linux-firmware | p4-firmware-inventory (`packages/p4-firmware-inventory.tsv`) |
 | `/lib/firmware/regulatory.db(.p7s)` | wireless-regdb 2026.09.03, signed | `7e236cae…` / `50332f0d…` |
 
 `rootfs/etc/rc.d/S35lan` owns the runtime side. It runs after `S30modem` (its
@@ -63,7 +63,7 @@ per boot because the operator DNS changes with every dial, and `$!` from
 compile-time constant under `/var`, which this image does not have.
 
 NAT is one `v5nft apply` transaction rendered from
-[configs/net/nft.json](../../configs/net/nft.json): default-drop input, a
+`configs/net/nft.json`: default-drop input, a
 lan zone that allows DHCP/SSH/HTTP/ICMP and forwards to the wan zone, and
 `oifname "wwan0" masquerade`. The demo port-forward and the port-9000 reject
 from the P3 skeleton were removed: a shipped model must not open the PC's port
@@ -145,7 +145,7 @@ on the plain path. This is what alpha.13 ships.
    reboot. Measured on 2026-11-11; not addressed.
 2. **5 GHz AP.** The regdb blocker is gone, but `mt7996e` registers one wiphy
    for both bands, so a 5 GHz BSS cannot run while the 2.4 GHz BSS owns the
-   radio. The profile exists in [configs/wifi](../../configs/wifi).
+   radio. The profile exists in `configs/wifi`.
 3. **Association passed, throughput and soak are open.** The operator's phone
    associated and used the uplink; throughput, 20 clients and a 24 h soak have
    not been measured.

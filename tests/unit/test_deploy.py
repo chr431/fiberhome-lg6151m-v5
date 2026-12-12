@@ -115,12 +115,15 @@ class RegistryTest(unittest.TestCase):
 
     VERSION = "5.0.0-alpha.41.dev.1"
 
+    _PARTS = ("config_sha256", "base_defconfig_sha256", "patch_set_sha256",
+              "overlay_sha256", "board_dts_sha256", "toolchain_sha256")
+    _COLS = ("gen", "status", "clock", *_PARTS, "recipe", "image_sha256",
+             "dtb_sha256", "uts_version", "cpio_mtime", "boot_img_sha256",
+             "tree_commit", "first_deployed", "notes")
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="v5-deploy-registry-")
         self.addCleanup(tmp.cleanup)
-        sys.path.insert(0, str(ROOT / "tools" / "build"))
-        import kernel_identity as ki
-        self.ki = ki
         self.home = Path(tmp.name) / "home"
         release = self.home / "out" / "release"
         release.mkdir(parents=True)
@@ -132,10 +135,16 @@ class RegistryTest(unittest.TestCase):
         self.row = {"gen": "g20", "status": "staged", "clock": "commit", "recipe": "r" * 64,
                     "image_sha256": "i" * 64, "dtb_sha256": "d" * 64,
                     "boot_img_sha256": deploy.file_sha256(self.boot),
-                    **{name: "1" * 64 for name in ki.PARTS}}
+                    **{name: "1" * 64 for name in self._PARTS}}
 
     def registry(self, **changes):
-        self.ki.write_registry(self.home, [{**self.row, **changes}])
+        row = {**self.row, **changes}
+        path = self.home / "configs" / "kernel" / "generations.tsv"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "\t".join(self._COLS) + "\n" + "\t".join(row.get(c, "") for c in self._COLS) + "\n",
+            encoding="utf-8",
+        )
 
     def refusal(self):
         return deploy.registry_refusal(self.boot, self.rootfs, self.VERSION, root=self.home)
@@ -209,17 +218,6 @@ class ApplyDispatchTest(unittest.TestCase):
         refused = "v5update: refused against floor 5.0.0-alpha.36.dev.7\n"
         self.assertFalse(deploy.apply_reached_the_reboot(4294967295, refused))
         self.assertFalse(deploy.apply_reached_the_reboot(1, ""))
-
-
-class VerifyCommandTest(unittest.TestCase):
-    """Audit W9.5: --reuse verifies the bundle instead of trusting its size."""
-
-    def test_the_check_runs_update_bundle_verify_with_usign(self):
-        cmd = deploy.verify_command(deploy.ROOT / "out" / "x.v5u")
-        joined = " ".join(str(c) for c in cmd)
-        self.assertIn("update_bundle.py", joined)
-        self.assertIn("verify", cmd)
-        self.assertIn("usign", joined)
 
 
 class PushUserTest(unittest.TestCase):

@@ -26,7 +26,7 @@ the design is owed now. Four facts shape it:
    is the path the operator came in by, and the box cannot measure that path.
 2. **The path at risk is the one the operator came in by.** For the wired
    uplink the firewall today admits only DHCP on that port
-   ([nft.json](../../configs/net/nft.json)), so an operator on the LAN loses
+   (`configs/net/nft.json`), so an operator on the LAN loses
    no session: what a wrong address costs there is the uplink itself, and
    the path of anybody who reaches the box through it - a tunnel, a remote
    hand. For the box's own LAN address, this mechanism's second user, a

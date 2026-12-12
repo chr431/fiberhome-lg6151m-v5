@@ -22,7 +22,7 @@ import time
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "rootfs" / "etc" / "x.sh"
+SCRIPT = ROOT / "openwrt" / "scripts" / "x.sh"
 EVIDENCE = ROOT / "_local" / "evidence"
 OUT = ROOT / "out" / "x"
 MARK

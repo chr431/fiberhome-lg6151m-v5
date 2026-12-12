@@ -5,7 +5,6 @@
  * suppression the time service exists for. */
 #include "lg6151m-led_core.h"
 #include "hwmon_core.h"
-#include "time_core.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -20,23 +19,6 @@ static int failures;
             failures++; \
         } \
     } while (0)
-
-/* NTP stamp helpers: build a 64-bit stamp from Unix seconds + fraction. */
-static void put_stamp(unsigned char *pkt, int off, long long unix_ms)
-{
-    long long secs = unix_ms / 1000 + V5_NTP_UNIX_DELTA_SECONDS;
-    unsigned frac = (unsigned)((unix_ms % 1000) * 1000);
-    /* fraction is 1/2^32 units: ms -> frac = ms * 2^32 / 1000 ~= ms<<22 */
-    frac = (unsigned)(((unsigned long long)(unix_ms % 1000) << 32) / 1000);
-    pkt[off + 0] = (unsigned char)(secs >> 24);
-    pkt[off + 1] = (unsigned char)(secs >> 16);
-    pkt[off + 2] = (unsigned char)(secs >> 8);
-    pkt[off + 3] = (unsigned char)secs;
-    pkt[off + 4] = (unsigned char)(frac >> 24);
-    pkt[off + 5] = (unsigned char)(frac >> 16);
-    pkt[off + 6] = (unsigned char)(frac >> 8);
-    pkt[off + 7] = (unsigned char)frac;
-}
 
 int main(void)
 {
@@ -382,98 +364,6 @@ int main(void)
     CHECK(lg_hwmon_temp_band(90000, 90000, 105000) == 1);
     CHECK(lg_hwmon_temp_band(104999, 90000, 105000) == 1);
     CHECK(lg_hwmon_temp_band(105000, 90000, 105000) == 2);
-
-    /* --- SNTP ---------------------------------------------------------- */
-    {
-        unsigned char req[V5_NTP_PACKET];
-        unsigned char rsp[V5_NTP_PACKET];
-        struct v5_ntp_answer ans;
-        const char *why = NULL;
-        long long base = 1795000000000LL; /* a sane modern date */
-
-        v5_ntp_request(req);
-        CHECK(req[0] == 0x1b);
-        CHECK(req[1] == 0 && req[47] == 0);
-
-        /* a clean exchange: t1 = base, t4 = base+1000; t2 = base+250,
-         * t3 = base+500 (250/500 ms are exact quarter/half seconds, so the
-         * fraction encode/decode round trip loses nothing). Stamps live at
-         * bytes 32 (receive) and 40 (transmit). */
-        memset(rsp, 0, sizeof rsp);
-        rsp[0] = 0x24; /* LI=0 VN=4 mode=4 */
-        rsp[1] = 2;    /* stratum 2 */
-        put_stamp(rsp, 32, base + 250); /* receive t2 */
-        put_stamp(rsp, 40, base + 500); /* transmit t3 */
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 1000, 60000, &ans, &why) == 0);
-        CHECK(ans.stratum == 2);
-        CHECK(ans.offset_ms == -125); /* ((250-0)+(500-1000))/2: clock fast */
-        CHECK(ans.delay_ms == 750);   /* (1000-0)-(500-250) */
-        CHECK(ans.leap == 0);
-
-        /* rejections, one per reason */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, 40, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "short packet") == 0);
-        rsp[0] = 0x22; /* mode 2 = symmetric passive, not a server answer */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "not a server answer") == 0);
-        rsp[0] = 0x04; /* version 0 */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "version") == 0);
-        rsp[0] = 0x24;
-        rsp[1] = 0; /* kiss of death */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "kiss of death") == 0);
-        rsp[1] = 16; /* unsynchronized */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "stratum") == 0);
-        rsp[1] = 2;
-        memset(rsp + 40, 0, 8); /* zero transmit stamp */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "zero timestamp") == 0);
-        put_stamp(rsp, 40, 1000LL * 3600 * 24 * 365 * 5); /* 1975: insane */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "insane timestamp") == 0);
-        put_stamp(rsp, 32, base + 50);
-        put_stamp(rsp, 40, base + 495); /* t3-t2 = 445 inside a 100 ms trip */
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 60000, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "negative delay") == 0);
-        put_stamp(rsp, 40, base + 55);
-        /* a server 10 s ahead of us, against a 100 ms bound: rejected */
-        put_stamp(rsp, 32, base + 10000);
-        put_stamp(rsp, 40, base + 10005);
-        why = NULL;
-        CHECK(v5_ntp_parse(rsp, sizeof rsp, base, base + 100, 100, &ans, &why) != 0);
-        CHECK(why != NULL && strcmp(why, "offset beyond bound") == 0);
-    }
-
-    CHECK(v5_ntp_stamp_unix_ms(0, 0) == 0);
-    {
-        long long unix_ms = 1795000000123LL;
-        /* fraction 0x80000000 is exactly half a second: the decode lands on
-         * the second boundary + 500 ms, sub-ms lost by design */
-        long long back = v5_ntp_stamp_unix_ms(
-            (unsigned)(unix_ms / 1000 + V5_NTP_UNIX_DELTA_SECONDS), 0x80000000u);
-        long long expect = (unix_ms - unix_ms % 1000) + 500;
-        CHECK(back == expect);
-    }
-    CHECK(v5_time_epoch_sane(1000LL * 1640995200) == 1);      /* 2022-01-01 */
-    CHECK(v5_time_epoch_sane(1000LL * 1640995199) == 0);
-    CHECK(v5_time_epoch_sane(0) == 0);
-    CHECK(v5_time_epoch_sane(4102444800000LL) == 0);          /* 2100-01-01 */
-    CHECK(v5_time_should_step(0, 400000, 500) == 1);
-    CHECK(v5_time_should_step(1, 400, 500) == 0);
-    CHECK(v5_time_should_step(1, 501, 500) == 1);
-    CHECK(v5_time_should_step(1, -501, 500) == 1);
-    CHECK(v5_time_synced(2000, 2000) == 1);
-    CHECK(v5_time_synced(2001, 2000) == 0);
 
     /* --- the Reset key owns the panel while a hand is on it (ADR-0043) --- */
     /* a healthy 5G panel underneath everything that follows */

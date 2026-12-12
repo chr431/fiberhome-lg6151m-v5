@@ -13,18 +13,17 @@
 ## 1. Inventory
 
 Every private key stays untracked under `_local/keys/` or offline. The public
-trust roots (`rootfs/etc/v5/keys/update.pub` and
+trust roots (`openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub` and
 `docs/reference/release_allowed_signers`) are tracked in git; no SSH login
-keys are baked into tracked `rootfs/` files.
+keys are baked into tracked image files.
 
 | asset | private half | public half pinned where | loss | leak |
 |---|---|---|---|---|
-| Update signing key (usign/ed25519) | `_local/keys/v5-update/update.key` | tracked: `rootfs/etc/v5/keys/update.pub`, baked into every image; the bundle's verification root | no new signed bundles; recover from offline backup, else new key + image + reflash | attacker can sign an image the device accepts; floor blocks downgrade, not a malicious higher version; revoke by new key + image + reflash |
+| Update signing key (usign/ed25519) | `_local/keys/v5-update/update.key` | tracked: `openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub`, baked into every image; the bundle's verification root | no new signed bundles; recover from offline backup, else new key + image + reflash | attacker can sign an image the device accepts; floor blocks downgrade, not a malicious higher version; revoke by new key + image + reflash |
 | Release signing key (SSH ed25519) | `_local/keys/release_ed25519` (passphrase-protected) | tracked: `docs/reference/release_allowed_signers` (`release@v5`, `chr431@users.noreply.github.com`), fingerprint `SHA256:gRt7QTx5eg44qE/shuJtma5Q8fgyC4bmGw+eyLV3ZBk` | no new beta+ manifest or tag signatures; old releases still verify; recover from offline backup | can sign a beta+ manifest or tag; rotate by a new key, a signed notice and a re-cut |
 | Operator device login key (SSH) | operator's own SSH key | operator places public key at `/data/v5/etc/authorized_keys` (staged at boot by `v5ssh-keys`, or managed via GUI **SSH access**) | no SSH; replace on `/data` via serial console or GUI | root SSH to devices trusting that key; rotate on `/data` or via GUI |
 
-Tracked `rootfs/etc/dropbear/authorized_keys` and `rootfs/root/.ssh/authorized_keys`
-must contain zero SSH keys in git (`keycheck.py` enforces this in CI). A
+Tracked image trees must contain zero baked SSH login keys in git (`keycheck.py` enforces this in CI). A
 **prod** image strips both paths during build; a local **dev** build may inject
 workstation keys from `_local/keys/` before packing.
 

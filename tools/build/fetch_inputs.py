@@ -27,8 +27,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools" / "build"))
-import stage_inputs  # noqa: E402
 
 SCHEMA = "v5.baseline.v1"
 NAMESPACE = "v5-release"
@@ -223,7 +221,7 @@ def fetch_sources(repo: Path, force: bool, everything: bool = False) -> int:
 
 
 def stage(repo: Path) -> int:
-    return stage_inputs.main(["--repo", str(repo)])
+    raise FetchError("--stage (V5 stage_inputs) was retired in V6; use openwrt/scripts/v6_prepare_tree.sh")
 
 
 def fetch_firmware(repo: Path, force: bool = False, base_url: str = LINUX_FIRMWARE_BASE,
@@ -320,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
             rc = stage(args.repo)
             if rc != 0:
                 return rc
-    except (FetchError, stage_inputs.StageError) as exc:
+    except FetchError as exc:
         print("fetch_inputs: %s" % exc, file=sys.stderr)
         return 2
     if not any((args.baseline, args.toolchain, args.sources, args.sources_all, args.firmware, args.stage)):

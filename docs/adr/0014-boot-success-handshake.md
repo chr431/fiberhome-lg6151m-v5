@@ -31,7 +31,7 @@ itself.
 
 ## Decision
 
-1. [S98v5boot](../../rootfs/etc/rc.d/S98v5boot) is the boot-success handshake.
+1. `rootfs/etc/rc.d/S98v5boot` is the boot-success handshake.
    It runs last in `rcS`, after the LAN, WiFi, modem and SSH services, so
    reaching it means our rootfs completed its whole service list.
 2. It rewrites the ten bytes at p1 offset 2060 with slot A active and TRY_A = 0

@@ -85,12 +85,12 @@ sent one.
   row's detail names the workers when there are any
   (`matches=1 workers=2`), so the next reader sees what the count is made of.
 - **A restart asks first**
-  ([v5super_core.c](../../src/v5super/v5super_core.c)). The request leaves
+  (`src/v5super/v5super_core.c`). The request leaves
   the state `RUNNING` with `want_running = 0`; `plan()` turns it `STOPPING`,
   arms the deadline and queues the SIGTERM. The SIGKILL is still what the
   deadline adds, once.
 - **A unit can take its process group with it** (`kill_group = 1` in a
-  manifest, [dnsmasq.svc](../../rootfs/etc/v5/services/dnsmasq.svc) is the
+  manifest, `rootfs/etc/v5/services/dnsmasq.svc` is the
   one unit that says so). The supervisor starts every unit in a session and
   a group of its own; SIGKILL - at the deadline, after an exit, or when the
   supervisor stops - now also reaches `-pid`. SIGTERM still goes to the unit
@@ -113,7 +113,7 @@ sent one.
   nothing, a stopped unit is a plain start.
 - A scenario against a real supervisor and a unit with dnsmasq's shape - a
   worker that keeps the unit's argv and ignores SIGTERM
-  ([p2_scenarios.py](../../tests/unit/p2_scenarios.py), `super_workers`):
+  (`tests/unit/p2_scenarios.py`, `super_workers`):
   the restart is asked (`stopping forker pid=<n>`), a unit that honours the
   term is never killed, **the replacement is running 5.3 ms after the
   request** where the kill path took 3 s, the old worker is gone after a

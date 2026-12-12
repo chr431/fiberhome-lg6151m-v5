@@ -45,7 +45,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from _common import ROOT  # noqa: E402
 
-SOURCE_SEGMENTS = ("src", "rootfs", "board", "configs", "docs")
+SOURCE_SEGMENTS = ("src", "openwrt", "board", "configs", "docs")
 FIXED_SEGMENTS = ("_local", "out")
 READ_ATTRS = ("read_text", "read_bytes")
 SCAN_ATTRS = ("rglob", "glob", "iterdir", "walk")

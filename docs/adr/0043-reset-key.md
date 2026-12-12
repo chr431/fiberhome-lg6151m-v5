@@ -64,7 +64,7 @@ a press: that this unit's hole is on pio 110 is one probe away. Evidence:
    health plane carries the row.
 4. **"Defaults" means the image's defaults, nothing else.** The paths a reset
    removes are one tracked table,
-   [configs/reset/paths.tsv](../../configs/reset/paths.tsv): the operator's
+   `configs/reset/paths.tsv`: the operator's
    documents and credentials (`/data/v5/etc`, `/data/v5/secrets`), the uplink
    plugin, the device's own SSH host keys, the traffic history and the DHCP
    leases. Each owner regenerates what it needs when the file is absent, which

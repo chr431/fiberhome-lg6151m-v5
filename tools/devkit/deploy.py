@@ -39,6 +39,7 @@ refusal before anything was written.
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime
 import hashlib
 import json
@@ -97,6 +98,25 @@ def file_sha256(path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+# The generation registry (ADR-0046) binds a label to its recipe and to its
+# signed image. It is a table, and the table's reader went with the V5 build
+# when `main` became the V6 tree, so the read lives here: the row is still
+# what a bundle's --boot has to match.
+REGISTRY = "configs/kernel/generations.tsv"
+
+
+def registry_row(home, gen: str) -> dict[str, str] | None:
+    """The generation's row of the registry, or None when it has none."""
+    path = pathlib.Path(home) / REGISTRY
+    if not path.is_file():
+        return None
+    with path.open(encoding="utf-8") as handle:
+        for row in csv.DictReader(handle, delimiter="\t"):
+            if (row.get("gen") or "").strip() == gen:
+                return {name: (value or "").strip() for name, value in row.items()}
+    return None
+
+
 def registry_refusal(boot, rootfs, version, root=None) -> str:
     """Why this boot image is not a generation of the registry, or "" when it is.
 
@@ -107,18 +127,15 @@ def registry_refusal(boot, rootfs, version, root=None) -> str:
     taken, so a mismatch costs nothing. The image-build record beside the
     rootfs, when there is one, must carry the same generation.
     """
-    sys.path.insert(0, str(ROOT / "tools" / "build"))
-    import kernel_identity as ki
-
     home = pathlib.Path(root) if root else ROOT
     boot = pathlib.Path(boot)
     gen = boot_generation(boot)
     if gen is None:
         return "%s is not named boot-g<N>.img: a bundle carries a generation" % boot.name
-    row = ki.row_for(home, gen)
+    row = registry_row(home, gen)
     if row is None:
         return ("%s is not in %s: register its build and its signed image first"
-                % (gen, ki.REGISTRY))
+                % (gen, REGISTRY))
     if not row["boot_img_sha256"]:
         return ("%s has no signed boot image on record: kernel_generation.py signed"
                 " --gen %s --boot-img <image> comes first" % (gen, gen))

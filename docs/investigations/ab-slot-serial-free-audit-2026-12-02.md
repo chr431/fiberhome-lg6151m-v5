@@ -44,10 +44,10 @@ that made it and its exit status.
   (`03-serial-in-the-devkit.txt`). Its commit is guarded: `wait_for_boot`
   must read the new version before the audit and the commit run.
 - **The writers gate as designed.**
-  [v5slot](../../rootfs/usr/sbin/v5slot) writes only the inactive slot,
+  `rootfs/usr/sbin/v5slot` writes only the inactive slot,
   refuses a mounted target and an active trial, loop-mounts the candidate
   for the four-fold gate, and reads both partitions back by hash.
-  [S98v5boot](../../rootfs/etc/rc.d/S98v5boot) clears only the active
+  `rootfs/etc/rc.d/S98v5boot` clears only the active
   slot's `TRY` and leaves the peer's alone.
 - **The stock slot B archive is intact.** ADR-0050 calls `f0755929...` the
   hash of the "48,607,232 B squashfs extent". It is not: the archived file
@@ -74,10 +74,10 @@ injected into an `rc.d` hook, the hardware reset, the peer slot booting.
 **The tree.** Nothing arms the dog before the supervisor runs:
 
 - the only opener of `/dev/watchdog` in the image is
-  [v5wdog.svc](../../rootfs/etc/v5/services/v5wdog.svc), a supervisor
+  `rootfs/etc/v5/services/v5wdog.svc`, a supervisor
   manifest; `rcS` and every `rc.d` script contain no watchdog at all
   (`02-watchdog-arming.txt`);
-- [inittab](../../rootfs/etc/inittab) runs `::sysinit` `rcS` to completion
+- `rootfs/etc/inittab` runs `::sysinit` `rcS` to completion
   and only then `::respawn` `v5super` - `S05v5logd`'s own header says so -
   so `v5wdog`, `v5trial` and `dropbear` all start after `rcS` exits;
 - `v5super` has a feeder of its own, but it is opt-in twice over
@@ -145,12 +145,12 @@ shows one of them working.
 
 ### 3. MEDIUM: `v5update commit` does not check which slot is running
 
-In the `v5.update.v2` path [v5update](../../rootfs/usr/sbin/v5update)
+In the `v5.update.v2` path `rootfs/usr/sbin/v5update`
 leaves `pending` (`mode=ab-apply`, `target_slot=<a|b>`) on `/data`, and
 clears it only at `commit` or a manual `rollback`. The automatic returns do
 not: `v5trial` on timeout removes the trial file and nothing else, and a
 Preloader fallback or the panic budget in
-[S05v5logd](../../rootfs/etc/rc.d/S05v5logd) only flips `bootctrl`
+`rootfs/etc/rc.d/S05v5logd` only flips `bootctrl`
 (`08-commit-and-auto-rollback.txt`).
 
 After any of them the box runs the peer - the old version - with the job
@@ -172,7 +172,7 @@ which reboots a box that is already on the slot it names.
 
 ### 4. MEDIUM: the default deploy path has no script test
 
-[test_v5update_script.py](../../tests/unit/test_v5update_script.py) holds
+`tests/unit/test_v5update_script.py` holds
 15 tests, all of the two-phase `v5.update.v1` chain; none of `v2`,
 `ab-apply`, `trial`, `bootslot` or `v5slot` appears in it. `test_deploy.py`
 asserts the `--dry-run` strings and the bundle command;
@@ -184,8 +184,8 @@ that proves it refuses (AGENTS.md section 5).
 
 ### 5. MEDIUM: `v5wdog`'s SSH probe is fixed to port 22, and `S40ssh` lets the operator move the port
 
-[v5wdog.c](../../src/v5wdog/v5wdog.c) defaults to 22 and `v5wdog.svc` passes
-no `--ssh-port`, while [S40ssh](../../rootfs/etc/rc.d/S40ssh) reads `port=`
+`src/v5wdog/v5wdog.c` defaults to 22 and `v5wdog.svc` passes
+no `--ssh-port`, while `rootfs/etc/rc.d/S40ssh` reads `port=`
 from `/data/v5/etc/ssh.conf` - an operator document, listed in
 `configs/reset/paths.tsv` - and starts dropbear itself on any port but 22
 (`09-ssh-port-coupling.txt`).

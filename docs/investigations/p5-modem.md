@@ -776,7 +776,7 @@ modem and is refused — the missing piece is in the request, not the transport.
    working bearer.
 2. Then wire the data call into `v5netd`/`v5wan`: address, mask, gateway, DNS
    and MTU onto `ccmni<N>`, plus the route and NAT that
-   [v5nft](../../src/v5nft) already owns.
+   `src/v5nft` already owns.
 3. Fold the modem bring-up into the image's boot chain (S30modem is still a
    no-op) so alpha.10 boots into service instead of needing `/data/v5` scripts.
 

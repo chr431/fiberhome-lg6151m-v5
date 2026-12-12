@@ -17,7 +17,7 @@ boundary: [ADR-0012](../adr/0012-source-built-implementation-boundary.md).
   `if_comb_global_7992`, preserves `BIT(NL80211_IFTYPE_ADHOC)` and the
   per-radio AP/MESH/STA-only `if_comb` assignment.
 - The host build driver is
-  [wifi_module_build.py](../../tools/build/wifi_module_build.py). It reads the
+  `tools/build/wifi_module_build.py`. It reads the
   Linux 6.18.44 SHA-256 from `sources.lock`, supports an optional archive hash
   check, requires a fresh disposable source root, applies the tracked patch to
   a source copy, and invokes kernel `M=drivers/net/wireless/mediatek/mt76
@@ -30,7 +30,7 @@ boundary: [ADR-0012](../adr/0012-source-built-implementation-boundary.md).
   references are [w1.fi releases](https://w1.fi/releases/?C=M;O=D),
   [dnsmasq changelog](https://thekelleys.org.uk/dnsmasq/CHANGELOG) and
   [nftables downloads](https://www.netfilter.org/projects/nftables/downloads.html).
-- Host regressions are in [test_source_wifi.py](../../tests/unit/test_source_wifi.py)
+- Host regressions are in `tests/unit/test_source_wifi.py`
   and run through `mingw32-make PYTHON=python check` on Windows. The tests
   validate patch shape, idempotence, tool help/check/dry-run behavior, source
   hash helper behavior, and `sources.lock` row syntax without Linux, kernel

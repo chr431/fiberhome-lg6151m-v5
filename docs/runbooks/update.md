@@ -14,15 +14,15 @@
 
 | piece | owner |
 |---|---|
-| `v5update` (on-box apply/verify/commit/rollback) | [rootfs/usr/sbin/v5update](../../rootfs/usr/sbin/v5update) |
-| `v5slot` (on-box slot status & inactive-slot writer) | [rootfs/usr/sbin/v5slot](../../rootfs/usr/sbin/v5slot) |
-| `v5trial` (monotonic 600 s commit-or-rollback guard) | [rootfs/usr/sbin/v5trial](../../rootfs/usr/sbin/v5trial) |
-| legacy phase-2 initramfs (only `--legacy-v1`) | [configs/update/update-init.sh](../../configs/update/update-init.sh) |
-| bundle create/verify (host) | [update_bundle.py](../../tools/build/update_bundle.py) |
+| `v5update` (on-box apply/verify/commit/rollback) | `rootfs/usr/sbin/v5update` |
+| `v5slot` (on-box slot status & inactive-slot writer) | `rootfs/usr/sbin/v5slot` |
+| `v5trial` (monotonic 600 s commit-or-rollback guard) | `rootfs/usr/sbin/v5trial` |
+| legacy phase-2 initramfs (only `--legacy-v1`) | `configs/update/update-init.sh` |
+| bundle create/verify (host) | `tools/build/update_bundle.py` |
 | the names a version may have, and their order | [ADR-0052](../adr/0052-version-ladder-grammar.md): `alpha.N`, `beta.N`, `rc.N`, `x.y.z`, each with an optional `.dev.M` - one grammar in the three mirrors |
-| usign (sign/verify, ed25519) | [usign_build.sh](../../tools/build/usign_build.sh), pinned in [sources.lock](../../sources.lock) |
-| the public key | [rootfs/etc/v5/keys/update.pub](../../rootfs/etc/v5/keys/update.pub) (the private half lives in `_local/keys/v5-update/`, never in git) |
-| the storage classes the chain writes | [classes.tsv](../../configs/storage/classes.tsv): `update` and `rollback` (legacy v1) |
+| usign (sign/verify, ed25519) | `tools/build/usign_build.sh`, pinned in [sources.lock](../../sources.lock) |
+| the public key | `rootfs/etc/v5/keys/update.pub` (the private half lives in `_local/keys/v5-update/`, never in git) |
+| the storage classes the chain writes | `configs/storage/classes.tsv`: `update` and `rollback` (legacy v1) |
 
 ## Building a bundle (workstation, WSL)
 

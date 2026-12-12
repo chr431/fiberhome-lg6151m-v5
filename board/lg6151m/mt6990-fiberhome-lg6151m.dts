@@ -29,7 +29,7 @@
 /dts-v1/;
 
 / {
-	model = "FiberHome LG6151M lab kernel";
+	model = "FiberHome LG6151M";
 	compatible = "fiberhome,lg6151m\0mediatek,mt6990";
 	interrupt-parent = <0x01>;
 	#address-cells = <0x02>;
@@ -92,7 +92,7 @@
 		 * those armed the lab (ADR-0041). LK appends the ramoops parameters and
 		 * the bootslot/boot.reason pair to this string at boot, so pstore works
 		 * without a DT node of its own. */
-		bootargs = "console=tty0 console=ttyS0,921600n1 earlycon=8250,mmio32,0x11002000 loglevel=4 init=/init root=/dev/mmcblk0p24 rootwait rootfstype=squashfs mtk_printk_ctrl.disable_uart=0 clk_ignore_unused fw_devlink=off deferred_probe_timeout=10 panic=10 pci=pcie_bus_safe";
+		bootargs = "console=tty0 console=ttyS0,921600n1 earlycon=8250,mmio32,0x11002000 loglevel=4 root=/dev/mmcblk0p24 rootwait rootfstype=squashfs mtk_printk_ctrl.disable_uart=0 clk_ignore_unused fw_devlink=off deferred_probe_timeout=10 panic=10 pci=pcie_bus_safe";
 		phandle = <0xb4>;
 	};
 
@@ -138,10 +138,11 @@
 			gpios = <0x05 0x12 0x00>;
 			linux,default-trigger = "none";
 			default-state = "off";
+			status = "disabled";
 		};
 
 		led1 {
-			label = "5g_evb_voice";
+			label = "green:wan";
 			gpios = <0x05 0x10 0x00>;
 			linux,default-trigger = "none";
 			default-state = "off";
@@ -152,6 +153,7 @@
 			gpios = <0x05 0x13 0x00>;
 			linux,default-trigger = "none";
 			default-state = "off";
+			status = "disabled";
 		};
 
 		led3 {
@@ -159,55 +161,56 @@
 			gpios = <0x05 0x04 0x00>;
 			linux,default-trigger = "none";
 			default-state = "off";
+			status = "disabled";
 		};
 
-		/* LG6851F front-panel LEDs, physically verified on the product board.
+		/* Front-panel LEDs, physically verified on the product board.
 		 * Old kernel global GPIOs 467/470-475 map to gpiochip offsets
-		 * 191/194-199.  All seven channels are active high. */
+		 * 191/194-199. All seven channels are active high. */
 		panel_wifi {
-			label = "lg6851f:wifi";
+			label = "green:wifi";
 			gpios = <&pio 191 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "none";
 			default-state = "off";
 		};
 
 		panel_4g_good {
-			label = "lg6851f:4g-good";
+			label = "green:4g";
 			gpios = <&pio 194 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "none";
 			default-state = "off";
 		};
 
 		panel_4g_fair {
-			label = "lg6851f:4g-fair";
+			label = "amber:4g";
 			gpios = <&pio 195 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "none";
 			default-state = "off";
 		};
 
 		panel_4g_bad {
-			label = "lg6851f:4g-bad";
+			label = "red:4g";
 			gpios = <&pio 196 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "none";
 			default-state = "off";
 		};
 
 		panel_5g_bad {
-			label = "lg6851f:5g-bad";
+			label = "amber:5g";
 			gpios = <&pio 197 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "none";
 			default-state = "off";
 		};
 
 		panel_5g_fair {
-			label = "lg6851f:5g-fair";
+			label = "red:5g";
 			gpios = <&pio 198 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "none";
 			default-state = "off";
 		};
 
 		panel_5g_good {
-			label = "lg6851f:5g-good";
+			label = "green:5g";
 			gpios = <&pio 199 GPIO_ACTIVE_HIGH>;
 			linux,default-trigger = "none";
 			default-state = "off";
@@ -4463,6 +4466,7 @@
 			reg = <0x47>;
 			interrupt-parent = <0x05>;
 			interrupts = <0x08 0x02>;
+			status = "disabled";
 			phandle = <0x14b>;
 		};
 	};

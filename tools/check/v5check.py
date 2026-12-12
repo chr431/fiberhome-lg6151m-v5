@@ -454,10 +454,12 @@ def main() -> int:
         if row["sha256"] != "-" and not SHA256.match(row["sha256"]):
             errors.append(f"toolchain.lock: {row['name']} sha256 invalid")
 
-    # The generation registry (ADR-0046): its shape, and what an edit changed
-    generations, problems = generation_registry()
-    errors.extend(problems)
-    errors.extend(registry_drift())
+    # The generation registry (ADR-0046): checked when V5 kernel governance is present.
+    generations: list = []
+    if (ROOT / "configs" / "kernel" / "generations.tsv").is_file():
+        generations, problems = generation_registry()
+        errors.extend(problems)
+        errors.extend(registry_drift())
 
     try:
         tracked = git_files()

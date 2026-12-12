@@ -23,9 +23,9 @@
 
 | rule (ADR-0024 section 5) | how urngd satisfies it | evidence |
 |---|---|---|
-| (a) source-built from a pin in `sources.lock` | `urngd-2025.10.03`: commit `f17e33d9...` and tarball `7ca9e2e7...` **are the fork's own** `PKG_SOURCE_VERSION`/`PKG_MIRROR_HASH`, and the build refuses a fork tree that disagrees | [sources.lock](../../sources.lock), [openwrt_app_build.sh](../../tools/build/openwrt_app_build.sh) |
-| (b) started by a `.svc` manifest or `rc.d`, never a procd assumption | [urngd.svc](../../rootfs/etc/v5/services/urngd.svc) - the image ships no procd and no `/etc/init.d/urngd`, and the upstream procd script was not copied | `tests/unit/test_openwrt_app_build.py` asserts the manifest keys and that no procd path is named |
-| (c) judged by the health plane | the `service.urngd` process row: `proc:urngd`, cadence 5 s, SEV2, verb `restart:urngd` | [checks.tsv](../../configs/health/checks.tsv); `healthcheck.py` joins manifest to row |
+| (a) source-built from a pin in `sources.lock` | `urngd-2025.10.03`: commit `f17e33d9...` and tarball `7ca9e2e7...` **are the fork's own** `PKG_SOURCE_VERSION`/`PKG_MIRROR_HASH`, and the build refuses a fork tree that disagrees | [sources.lock](../../sources.lock), `tools/build/openwrt_app_build.sh` |
+| (b) started by a `.svc` manifest or `rc.d`, never a procd assumption | `rootfs/etc/v5/services/urngd.svc` - the image ships no procd and no `/etc/init.d/urngd`, and the upstream procd script was not copied | `tests/unit/test_openwrt_app_build.py` asserts the manifest keys and that no procd path is named |
+| (c) judged by the health plane | the `service.urngd` process row: `proc:urngd`, cadence 5 s, SEV2, verb `restart:urngd` | `configs/health/checks.tsv`; `healthcheck.py` joins manifest to row |
 | (d) inside the `/data` budget if it writes | it writes nothing: entropy goes to the kernel pool through `/dev/urandom`, no state file, no database | the device leg below records `/proc/<pid>/fd` and the `/data` tree before and after |
 | (e) inside the port surface and the input allowlist | it opens no socket at all | [port-surface.md](../reference/port-surface.md) (row 64's audit) and the device leg's `ss -lntup` before/after |
 
@@ -33,7 +33,7 @@
 
 `OUT=<dir> bash tools/build/openwrt_app_build.sh` runs on WSL/Linux with the
 pinned musl cross toolchain and a plane prefix from
-[openwrt_plane_build.sh](../../tools/build/openwrt_plane_build.sh). Before it
+`tools/build/openwrt_plane_build.sh`. Before it
 compiles it asserts the fork's `PKG_SOURCE_VERSION` and `PKG_MIRROR_HASH`, then
 re-checks the tarball's SHA-256; the tarball is OpenWrt's **source mirror**, not
 a git archive, because the build needs the `3rdparty/jitterentropy-rngd`
@@ -79,7 +79,7 @@ That is the "two implementations, one fact" hazard this repository bans, and it
 is invisible from a diff: nothing in a script says which `ip` it got.
 
 **Decision: the applet goes.** `# CONFIG_IP is not set` in
-[full.fragment](../../configs/busybox/full.fragment), so `ip` has exactly one
+`configs/busybox/full.fragment`, so `ip` has exactly one
 owner (iproute2) and `busybox --list` no longer answers `ip`. The one-word
 legacy spellings (`iplink`, `ipaddr`, `iproute`, `iprule`, `iptunnel`,
 `ipneigh`) are separate Kconfig symbols and stay: measured 2026-11-18, a grep

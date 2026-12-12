@@ -21,14 +21,15 @@ STATUS = {"active", "experimental", "archived"}
 SET_EU_EXEMPT: dict[str, str] = {}
 
 # Shell fragments sourced by host test runners rather than executed standalone.
-SOURCED_SHELL_FILES = {
-    "tests/unit/c/lua_flags.sh": "sourced by C unit-test runners for Lua compiler and linker flags",
-    "tests/unit/c/openssl_flags.sh": "sourced by C unit-test runners for OpenSSL compiler and linker flags",
-}
+# A shell file that is *sourced* rather than run cannot carry `set -eu`, so
+# it is exempt by name with its reason. None is left: the C unit runners that
+# sourced a flags script went with the V5 suite, and a V6 runner takes its
+# flags from the Makefile. The table stays, so the exemption is a decision
+# rather than a hole.
+SOURCED_SHELL_FILES: dict[str, str] = {}
 
 # Non-CLI internal helper modules under tools/ (not registered as standalone tools).
 LIB_MODULES = {
-    "tools/build/kernel_identity.py",
     "tools/devkit/rawshell.py",
     "tools/devkit/serialio.py",
     "tools/devkit/sshopts.py",

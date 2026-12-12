@@ -22,7 +22,6 @@ MODULE = ROOT / "src" / "lg6151m-pmic" / "mt6361-peek.c"
 RTC_MODULE = ROOT / "src" / "lg6151m-pmic" / "mt6685-peek.c"
 MAKEFILE = ROOT / "src" / "lg6151m-pmic" / "Makefile"
 PMIC = MODULE.parent
-BUILD = ROOT / "tools" / "build" / "pmic_module_build.sh"
 PATCH = ROOT / "patches" / "kernel" / "0002-spmi-mtk-pmif-mt6990.patch"
 DOC = ROOT / "docs" / "reference" / "mt6361-regulator.md"
 RTC_DOC = ROOT / "docs" / "investigations" / "rtc-hardware.md"
@@ -306,25 +305,6 @@ class BuildTests(unittest.TestCase):
         text = PATCH.read_text(encoding="utf-8")
         self.assertIn("mediatek,mt6990-spmi", text)
         self.assertIn("vlp_pmif_clk_mux", text)
-
-    def test_script_is_valid_shell(self):
-        bash = shutil.which("bash")
-        if bash is None:
-            self.skipTest("bash is not available on this host")
-        proc = subprocess.run([bash, "-n", str(BUILD)], capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-
-    def test_script_refuses_a_tree_that_is_not_a_kernel(self):
-        bash = shutil.which("bash")
-        if bash is None:
-            self.skipTest("bash is not available on this host")
-        proc = subprocess.run(
-            [bash, str(BUILD), "--src", str(ROOT / "not-a-kernel-tree")],
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(proc.returncode, 2)
-        self.assertIn("usage:", proc.stderr)
 
 
 if __name__ == "__main__":

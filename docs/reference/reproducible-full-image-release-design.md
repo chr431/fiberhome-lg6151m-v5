@@ -82,7 +82,7 @@ Every C compile invocation (`build_services.sh`, `build_net.sh`, `build_modem.sh
 
 ### 4.4 Kernel `Image`, DTB, and `.ko` determinism
 
-As measured in [kernel_repro.py](../../tools/build/kernel_repro.py), `O=` build directories currently leak `DW_AT_comp_dir` into `vmlinux`, shifting the 20-byte GNU build-id, and `wifi_module_build.py` copies trees into path-dependent directories. To achieve exact byte equality:
+As measured in `tools/build/kernel_repro.py`, `O=` build directories currently leak `DW_AT_comp_dir` into `vmlinux`, shifting the 20-byte GNU build-id, and `wifi_module_build.py` copies trees into path-dependent directories. To achieve exact byte equality:
 
 - Run kernel and module builds with `-fmacro-prefix-map` / `-fdebug-prefix-map` mapping both `$KERNEL_SRC` and `$KBUILD` to canonical `/src/linux` and `/build/kbuild` (or execute inside the container's fixed `/work` paths).
 - Ensure `CONFIG_INITRAMFS_SOURCE` cpio archives (when used) and `vmlinux` build-id generation are deterministic under `SOURCE_DATE_EPOCH`.

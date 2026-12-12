@@ -122,6 +122,9 @@ Markdown files under `docs/` **must not carry YAML front matter** (files must no
 - Line-number references are forbidden; use relative paths + section anchors, commit SHAs + paths, or release tags.
 - Absolute host paths are forbidden; use repo-relative paths or public URLs.
 - `tools/check/linkcheck.py` validates all internal links; external URLs are not fetched in CI.
+  A dead target inside `docs/archive/` is counted and not judged: the record links
+  the tree it was written against (`release/5.0` for a retired V5 document), and
+  3.5 freezes it.
 
 ### 3.4 Encoding, Line Endings, Filenames, and Language
 

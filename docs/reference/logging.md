@@ -170,7 +170,7 @@ in this order, and puts it in the record:
 | the reset key's staged request (`v5reset.requested`, performed by S08) | `info` | the last reboot was the reset key's |
 | none of these | `crit` | no orderly shutdown before this one: panic, reset, power cut or a forced reboot |
 
-The marker is the inittab `::shutdown` action ([v5shutdown](../../rootfs/etc/init.d/v5shutdown)):
+The marker is the inittab `::shutdown` action (`rootfs/etc/init.d/v5shutdown`):
 it writes the marker, whole or not at all, then unmounts as the table used to.
 A kernel panic is said whatever else the disk holds - a marker says how the
 box meant to end, not how it did. Every archived record is a line as well: a
@@ -277,7 +277,7 @@ level's band: **7 days for `warn`, 14 for `error`, 30 for `alert`, `crit` and
   (lines are appended in order, so it is at least that old), and is kept when
   there is none.
 
-The caps ([classes.tsv](../../configs/storage/classes.tsv),
+The caps (`configs/storage/classes.tsv`,
 [storage-budget.md](storage-budget.md)): `messages` 14 MiB, `important`
 64 MiB, `critical` 16 MiB, each a storage class of its own; `logs` is 64 MiB
 for what is left of the directory, the modem logs first among them. The caps
@@ -320,22 +320,22 @@ The GUI answers `GET /api/v1/logs?file=&n=` with a bounded tail of any
   turnover, the `exited status=11` line, the 330 failures at `info`,
   `important.log` at 59 lines with a 1970 mtime in a class at its cap.
 - Host contracts and the loss/spool/stream cases:
-  [test_p2_services.py](../../tests/unit/test_p2_services.py) (logd + super
+  `tests/unit/test_p2_services.py` (logd + super
   scenarios: the kernel ring through a pipe stand-in, the cursor across a
   restart, the retention bands, a crash named and kept, the intake to the
   ledger), [p2_unit.c](../../tests/unit/c/p2_unit.c) (levels, the ring's
   parse and capture window, the expiry rule, the intake line).
-- Hostapd wrapper: [test_v5hostapd.py](../../tests/unit/test_v5hostapd.py)
+- Hostapd wrapper: `tests/unit/test_v5hostapd.py`
   (line forwarding, pidfile, TERM) and the WiFi hygiene checks in
-  [test_v5wifi_conf.py](../../tests/unit/test_v5wifi_conf.py).
-- Boot wiring: [S05v5logd](../../rootfs/etc/rc.d/S05v5logd),
-  [v5shutdown](../../rootfs/etc/init.d/v5shutdown),
-  [S98v5boot](../../rootfs/etc/rc.d/S98v5boot), [boot-order.md](boot-order.md);
-  [test_pstore_archive.py](../../tests/unit/test_pstore_archive.py) runs S05
+  `tests/unit/test_v5wifi_conf.py`.
+- Boot wiring: `rootfs/etc/rc.d/S05v5logd`,
+  `rootfs/etc/init.d/v5shutdown`,
+  `rootfs/etc/rc.d/S98v5boot`, [boot-order.md](boot-order.md);
+  `tests/unit/test_pstore_archive.py` runs S05
   whole - the archived record said, the boot's reason, the marker read end to
-  end - and [test_shutdown_marker.py](../../tests/unit/test_shutdown_marker.py)
+  end - and `tests/unit/test_shutdown_marker.py`
   the shutdown action.
 - The storage classes under the real plan:
-  [test_v5disk.c](../../tests/unit/c/test_v5disk.c).
+  `tests/unit/c/test_v5disk.c`.
 - The earlier measured alert (21 ms) and rotation bound:
   [p2-service-plane.md](../investigations/p2-service-plane.md).

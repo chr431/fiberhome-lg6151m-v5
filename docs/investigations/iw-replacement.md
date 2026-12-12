@@ -13,7 +13,7 @@
 
 `iw` was not a debugging convenience. `/etc/rc.d/S35lan`, the boot script that
 brings up the LAN, needed it three times
-([S35lan](../../rootfs/etc/rc.d/S35lan)):
+(`rootfs/etc/rc.d/S35lan`):
 
     $IW phy phy0 interface add ap-mld0 type __ap addr "$base"   # MLO path
     $IW phy phy0 interface add "$AP"    type __ap               # dual-BSS path
@@ -25,7 +25,7 @@ existing netdev, and the dual-BSS fallback needs a second one with a different
 address. That is why the call sites exist at all.
 
 The vendor binary was 141,608 B of `iw` 1.0 plus 67,992 B of `libnl-tiny`,
-staged by [wifi_overlay.py](../../tools/build/wifi_overlay.py) on a recorded
+staged by `tools/build/wifi_overlay.py` on a recorded
 exception. It was the largest single line in
 [the hardware audit](../archive/reference/hardware-driver-gaps.md) section 4: a GPL
 binary inside a source-first image, not covered by any gate, because `v5check`
@@ -34,7 +34,7 @@ reads this repository and never an image.
 ## The replacement
 
 `src/v5wifi/v5wifid.c` + `src/v5wifi/wifi_nl.c`, built by
-[build_net.sh](../../tools/build/build_net.sh) into the same bin directory the
+`tools/build/build_net.sh` into the same bin directory the
 rest of `/usr/sbin` comes from (`v5netd`, `v5nft`, `v5dhcp`, `v5wan`).
 No libnl, no libmnl: the netlink messages are built by hand and the encoders are
 pure functions, so a host test can check the wire format without a kernel.

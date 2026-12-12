@@ -137,9 +137,10 @@ class RepositoryTests(unittest.TestCase):
         self.assertIn("tier 1 OK", result.stdout)
         complete = "\n".join(keycheck.REQUIRED_DOC_PATHS)
         self.assertEqual(keycheck.doc_missing(complete), [])
-        self.assertEqual(keycheck.doc_missing(complete.replace("rootfs/etc/v5/keys/update.pub",
-                                                               "somewhere")),
-                         ["rootfs/etc/v5/keys/update.pub"])
+        self.assertEqual(keycheck.doc_missing(complete.replace(
+            "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub",
+            "somewhere")),
+            ["openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub"])
         rows = (ROOT / "tools" / "TOOLS.tsv").read_text(encoding="utf-8").splitlines()
         self.assertTrue(any(r.split("\t")[:2] == ["keycheck", "tools/check/keycheck.py"]
                             for r in rows))
