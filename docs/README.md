@@ -122,6 +122,7 @@ Start here:
 - [V5 Reliability Contract](reference/reliability.md)
 - [V6 `luci.lg6151m` RPCD Handler Validation Audit](reference/v6-rpcd-audit.md)
 - [V6 Parity Matrix (version 0, derived from the V5 baseline)](reference/V6_PARITY_MATRIX.md)
+- [V6 Uplink Authentication Contract (`lg6151m.uplink.contract.v3`)](reference/uplink-contract.md)
 - [Vendor components and their replacement state](reference/vendor-components.md)
 - [What the gates can prove, and what they cannot](reference/gate-semantics.md)
 
