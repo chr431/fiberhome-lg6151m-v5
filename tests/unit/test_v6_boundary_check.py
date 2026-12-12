@@ -83,10 +83,18 @@ class V6BoundaryCheckTests(unittest.TestCase):
         res = self.run_gate()
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("names the checkout's directory", res.stderr)
-        build.write_text("TREE=/mnt/d/Repo/x/_local/work/v6-stage\n", encoding="utf-8")
-        res = self.run_gate()
-        self.assertNotEqual(res.returncode, 0)
-        self.assertIn("hardcoded workstation path '/mnt/d/'", res.stderr)
+        shapes = {
+            "D:/Repo/x": "hardcoded workstation path",
+            "/home/me/tree": "hardcoded workstation path",
+            "/mnt/wsl/x": "hardcoded workstation path",
+            "fiberhome-lg6151m-firmware": "names the checkout's directory",
+        }
+        for shape, message in shapes.items():
+            with self.subTest(shape=shape):
+                build.write_text("TREE=%s\n" % shape, encoding="utf-8")
+                res = self.run_gate()
+                self.assertNotEqual(res.returncode, 0, shape)
+                self.assertIn(message, res.stderr)
 
     def test_platform_daemons_link_with_v6_sink_without_v5_backend(self) -> None:
         """Prove lg6151m-fan/hwmon/led/keyd link cleanly under -DLG_SINK_V6 + lg_sink_v6.c."""

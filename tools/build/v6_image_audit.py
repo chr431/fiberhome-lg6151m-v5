@@ -139,6 +139,11 @@ def select_image_dir(build_root: Path, explicit: str | None) -> Path:
     if len(candidates) == 1:
         return candidates[0]
     if not candidates:
+        # A flat directory of build artefacts - the shape an evidence copy takes -
+        # is its own image directory: the 0.6 baseline is stored that way, and the
+        # audit has to be able to run against the artefacts it was taken from.
+        if any(build_root.glob("*.manifest")):
+            return build_root
         raise AuditError(
             f"no bin/targets/<target>/ directory with a *.manifest under {build_root};"
             " pass --image-dir"
