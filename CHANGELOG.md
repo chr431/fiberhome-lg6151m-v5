@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.0-alpha.1.dev.1] - 2026-12-13
+
+- **`main` now builds V6, and only V6** ([ADR-0060](docs/adr/0060-v6-openwrt-base-and-platform-split.md),
+  decision D11). The root `VERSION` names a V6 dev build; `release/5.0` remains the
+  V5 line (`5.0.0-beta.1` there), so a `5.x` image comes from that branch and never
+  from here. `openwrt/scripts/v6_build_fast.sh` reads this file, so an image's
+  `version=` and `lg6151m-upgrade status` report the same string.
+- The V5 userspace left `main` ([#52](https://github.com/chr431/fiberhome-lg6151m-firmware/pull/52)):
+  services, rootfs, configs, packages and the V5 build chain are on `release/5.0`,
+  and `docs/archive/` keeps the documents `main` still links.
+- The V6 kernel series is declared once in `openwrt/kernel/series.map` (12 carried
+  patches, 5 split back out of the `989-*` consolidation, 3 reasoned non-carried
+  rows) and the board DT is composed from `board/` plus one overlay patch; both
+  compose byte-identically to what the box runs today.
+- The V6 cross toolchain's identity (gcc 14.4.0, binutils 2.46.1, musl 1.2.6) is
+  recorded in `toolchain.lock` from the prepared tree, never typed by hand.
 ## [5.0.0-beta.1] - 2026-12-09
 
 - **First public beta release (`5.0.0-beta.1`).**

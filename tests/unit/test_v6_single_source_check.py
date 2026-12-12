@@ -65,6 +65,7 @@ class V6SingleSourceCheckTests(unittest.TestCase):
         if authority:
             (root / "patches" / "kernel" / "0002-spmi.patch").write_text(
                 "--- a/x\n+++ b/x\n", encoding="utf-8")
+        (root / "VERSION").write_text("6.0.0-alpha.1.dev.1\n", encoding="utf-8")
         (root / "sources.lock").write_text(LOCK, encoding="utf-8")
         (root / "openwrt" / "feeds.lock").write_text(
             "feed\turl\tcommit\n", encoding="utf-8")
@@ -141,6 +142,13 @@ class V6SingleSourceCheckTests(unittest.TestCase):
         printed, rc = self.run_check(root)
         self.assertEqual(rc, 1)
         self.assertIn("header must be", printed)
+
+        # a second VERSION is a version that will drift from the one the build reads
+        root = self.venue()
+        (root / "docs").mkdir()
+        (root / "docs" / "VERSION").write_text("6.0.0-alpha.2.dev.1\n", encoding="utf-8")
+        self.refused(root, "VERSION: the tree must carry exactly one VERSION file at the root",
+                     "docs/VERSION")
 
 
 if __name__ == "__main__":

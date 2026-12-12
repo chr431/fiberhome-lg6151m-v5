@@ -94,6 +94,18 @@ class V6BuildFastTests(unittest.TestCase):
                 self.assertIn("version=6.0.0-alpha.1", ctrl)
                 self.assertIn(f"boot_sha256={hashlib.sha256(boot.read_bytes()).hexdigest()}", ctrl)
 
+            # With no LG_V6_VERSION the pack names the root VERSION, so an image and
+            # `lg6151m-upgrade status` cannot disagree (ADR-0060 D11).
+            out3 = td_p / "out3.tar"
+            env.pop("LG_V6_VERSION")
+            r3 = subprocess.run(["bash", str(SCRIPT), "--sysupgrade", "--out", str(out3)],
+                                env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(r3.returncode, 0, r3.stderr)
+            with tarfile.open(out3, "r") as tf:
+                version = [ln for ln in tf.extractfile("CONTROL").read().decode("utf-8").splitlines()
+                           if ln.startswith("version=")][0]
+            self.assertEqual(version, "version=" + (ROOT / "VERSION").read_text(encoding="utf-8").strip())
+
     def test_uses_single_source_dts_and_fail_closed_hardening(self) -> None:
         txt = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("--dts-only", txt)  # v5t: text-ok the board DT is composed by the prepare script, not copied here
