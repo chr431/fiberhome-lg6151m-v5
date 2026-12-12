@@ -96,7 +96,7 @@ class V6BuildFastTests(unittest.TestCase):
 
     def test_uses_single_source_dts_and_fail_closed_hardening(self) -> None:
         txt = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("board/lg6151m/mt6990-fiberhome-lg6151m.dts", txt)  # v5t: text-ok single-source DTS path contract in fast build script
+        self.assertIn("--dts-only", txt)  # v5t: text-ok the board DT is composed by the prepare script, not copied here
         self.assertIn("config-6.18-hardening.fragment", txt)  # v5t: text-ok hardening fragment gate contract in fast build script
         self.assertIn("v6_image_audit.py", txt)  # v5t: text-ok mandatory post-build image audit hook
         self.assertIn("LG_REPO_ROOT", txt)  # v5t: text-ok repo root override env var contract

@@ -39,7 +39,6 @@ LG_V6_VERSION="${LG_V6_VERSION:-6.0.0-alpha.1}"
 SIGN_KEY="${SIGN_KEY:-$REPO_ROOT/_local/keys/v5-update/update.key}"
 PUB_KEY="${PUB_KEY:-$REPO_ROOT/openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub}"
 USIGN_BIN="${USIGN_BIN:-$OWRT_DIR/staging_dir/host/bin/usign}"
-DTS_SRC="${DTS_SRC:-$REPO_ROOT/board/lg6151m/mt6990-fiberhome-lg6151m.dts}"
 OUT_TAR=""
 
 KBUILD_REL="build_dir/target-aarch64_cortex-a55+neon-vfpv4_musl/linux-mediatek_mt6990"
@@ -200,11 +199,15 @@ pack_and_sign_boot() {
     echo "BOOT_SIGNED path=$STAGE_DIR/boot-v6.img bytes=33554432 sha256=$sha"
 }
 
+# The board DT is composed, not copied: the prepare script owns the board DT and
+# its overlay patch (roadmap PR-4.2), so a kernel build asks it rather than
+# assembling a second version of the same file here.
 sync_dts() {
-    [ -f "$DTS_SRC" ] || { echo "error: missing DTS source at $DTS_SRC" >&2; exit 1; }
-    cp "$DTS_SRC" "$OWRT_DIR/target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts"
+    bash "$REPO_ROOT/openwrt/scripts/v6_prepare_tree.sh" --dts-only --dest "$OWRT_DIR"
+    local composed="$OWRT_DIR/target/linux/mediatek/dts/mt6990-fiberhome-lg6151m.dts"
+    [ -f "$composed" ] || { echo "error: missing composed board DT at $composed" >&2; exit 1; }
     if [ -d "$KSRC_DIR/arch/arm64/boot/dts/mediatek" ]; then
-        cp "$DTS_SRC" "$KSRC_DIR/arch/arm64/boot/dts/mediatek/mt6990-fiberhome-lg6151m.dts"
+        cp "$composed" "$KSRC_DIR/arch/arm64/boot/dts/mediatek/mt6990-fiberhome-lg6151m.dts"
     fi
 }
 

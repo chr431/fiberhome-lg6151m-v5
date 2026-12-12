@@ -21,6 +21,7 @@ BOARD = ROOT / "board" / "lg6151m"
 DTS = BOARD / "mt6990-fiberhome-lg6151m.dts"
 PIN = BOARD / "dts.sha256"
 PATCH_DIR = ROOT / "patches" / "kernel"
+V6_OVERLAY = ROOT / "openwrt" / "kernel" / "dts" / "v6-overlay.patch"
 SUBPATH = Path("arch/arm64/boot/dts/mediatek/mt6990-fiberhome-lg6151m.dts")
 # The only patches allowed to change the DT: 0010's Type-C node and dr_mode and
 # 0012's pwmleds compatible. 0005's SGMII lane rewrite moved into the base DTS on
@@ -75,6 +76,37 @@ class BoardDtsTest(unittest.TestCase):
             rejects = sorted(p.name for p in Path(tmp).rglob("*.rej"))
             self.assertEqual(rejects, [], "a hunk no longer applies to the tracked DT")
             self.assertEqual(dts_hash(work.read_bytes()), AS_BUILT)
+
+    def test_the_v6_overlay_composes_to_the_same_dt(self):
+        """The V6 tree gets the board DT through one overlay patch instead of the
+        two DTS patches (roadmap PR-4.2), and the result is the same DT the box
+        runs: the composition hash is the one above, so moving the change from a
+        patch series to an overlay changed no byte of the tree's DT."""
+        if shutil.which("patch") is None:
+            self.skipTest("no patch(1) on this host: the composition needs it")
+        self.assertTrue(V6_OVERLAY.is_file(), "the V6 DT overlay is missing")
+        tree = Path("target") / "linux" / "mediatek" / "dts" / DTS.name
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / tree
+            work.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(DTS, work)
+            done = subprocess.run(
+                ["patch", "-p1", "-s", "-N", "--no-backup-if-mismatch",
+                 "-d", tmp, "-i", str(V6_OVERLAY)],
+                capture_output=True, text=True, check=False)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertEqual(dts_hash(work.read_bytes()), AS_BUILT)
+
+    def test_the_board_dt_is_the_only_tracked_dt(self):
+        """The tree's DT is composed at prepare time from this one file and the
+        overlay, so a second tracked DT anywhere is the drift ADR-0062
+        decision 5 forbids (roadmap PR-4.2: no .dts under openwrt/)."""
+        tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files"],
+                                 capture_output=True, text=True, check=False)
+        if tracked.returncode != 0:
+            self.skipTest("git cannot list the tracked files here")
+        dts_files = sorted(name for name in tracked.stdout.split() if name.endswith(".dts"))
+        self.assertEqual(dts_files, ["board/lg6151m/mt6990-fiberhome-lg6151m.dts"])
 
 
 if __name__ == "__main__":

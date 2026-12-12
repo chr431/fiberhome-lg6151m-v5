@@ -41,7 +41,7 @@ REGISTRY = TARGET / "overlay.tsv"
 HEADER = ("path", "kind", "source", "reason")
 SERIES = Path("openwrt") / "kernel" / "series.map"
 SERIES_HEADER = ("authority", "target", "action", "reason")
-SERIES_ACTIONS = ("copy", "copy-strip-prefix", "drop", "not-carried")
+SERIES_ACTIONS = ("copy", "copy-strip-prefix", "drop", "folded", "not-carried")
 AUTHORITY_DIR = Path("patches") / "kernel"
 LOCK_FILES = (Path("sources.lock"), Path("openwrt") / "feeds.lock")
 DERIVED = {
@@ -217,7 +217,7 @@ def check_series(root: Path, errors: list[str]) -> int:
             if authority in named:
                 errors.append("%s:%d: %s: named twice" % (rel.as_posix(), number, authority))
             named.add(authority)
-        if action != "not-carried":
+        if action in ("copy", "copy-strip-prefix", "drop"):
             if target == "-":
                 errors.append("%s:%d: %s: a %s row needs a target"
                               % (rel.as_posix(), number, action, action))

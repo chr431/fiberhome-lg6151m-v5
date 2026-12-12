@@ -10,7 +10,7 @@
 # contracts_budget_s: 110
 # nightly_budget_s: 900
 module	tier	needs	budget_s	scope	note
-test_board_dts	loop	patch	2	-	The board DT: pinned, tracked, and composable from patches/kernel/ (ADR-0023).
+test_board_dts	loop	patch	2	-	The board DT: pinned, tracked, composable from patches/kernel/ (ADR-0023), and the V6 overlay composing to the same DT (PR-4.2).
 test_board_io_registry	gate	-	2	docs	The case register: names and positions pinned, functions proved against the tree.
 test_boot_audit	loop	-	2	docs	-
 test_bootimg	loop	-	2	-	-
@@ -79,7 +79,7 @@ test_archive_freeze	loop	-	2	-	tools/check/archive_freeze.py - every drift the m
 test_linkcheck	loop	-	2	-	tools/check/linkcheck.py - a live page's dead link is refused with file and target, a frozen record's is counted and not judged, and the archive still obeys the path rules.
 test_v6_image_audit	loop	-	2	-	The V6 image audit: content-list digests stable across input order, a missing input refused by name, and compare printing only the changed entries.
 test_v6_pin_check	loop	-	2	-	tools/check/v6_pin_check.py - a feed without a full commit, a missing feed, or a base-tree URL without its commit is refused; a row no rule names is not judged.
-test_v6_prepare_tree	loop	-	2	-	openwrt/scripts/v6_prepare_tree.sh - --plan lists the pin, the registry, the kernel series and the feeds and writes nothing; --series-only installs the series into an existing tree and drops the consolidated copy; --from-zero refuses an existing destination.
+test_v6_prepare_tree	loop	-	2	-	openwrt/scripts/v6_prepare_tree.sh - --plan lists the pin, the registry, the kernel series and the feeds and writes nothing; --series-only installs the series into an existing tree and drops the consolidated copy; --dts-only composes the board DT with its overlay; --from-zero refuses an existing destination.
 test_v6_single_source_check	loop	-	2	-	tools/check/v6_single_source_check.py - a file under openwrt/target with no row, a row without a real source or reason, a patches/kernel patch the series map forgets or names twice, and a byte-identical second copy under openwrt/ are refused.
 test_no_v5_identifiers	loop	-	2	-	tools/check/no_v5_identifiers.py - a v5-named file in openwrt/ or patches/, or a v5_ identifier in platform src/, is refused.
 test_v6_boundary_check	loop	-	2	-	tools/check/v6_boundary_check.py - V5/V6 service-plane coupling in platform src/, sed/outside-whitelist reads in feed Makefiles, and a spelled checkout name or workstation path in openwrt/ are refused, and platform daemons link under -DLG_SINK_V6.
