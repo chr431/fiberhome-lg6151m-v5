@@ -1,4 +1,4 @@
-"""Host unit test for v5modemd: the supervised-redial decision.
+"""Host unit test for lg6151m-modemd: the supervised-redial decision.
 
 Runs tests/unit/c/run_lg6151m_modemd_tests.sh and requires zero failures. The C
 test holds the whole redial policy: which observation re-runs the bring-up

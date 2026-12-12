@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build v5fan and run the real binary against a fake sysfs tree, so the
+# Build lg6151m-fan and run the real binary against a fake sysfs tree, so the
 # discovery, the write sequence and the stop are proved on the host, not first
 # on a device: the fitted fan is found by its tachometer and the zone by its
 # name, every duty is read back, the two measured levels are the ladder's
@@ -28,7 +28,7 @@ mkdir -p "$OUT"
 "$CC" $CFLAGS $INC -DLG_SINK_V6 -c "$ROOT/src/lg6151m-fan/lg6151m-fan.c" -o "$OUT/lg6151m_fan_main.o"
 # shellcheck disable=SC2086
 "$CC" $CFLAGS "$OUT/lg6151m_fan_main.o" "$OUT/fan_core.o" "$OUT/lg_sink_v6_fan.o" \
-    "$OUT/lg_json_fan.o" "$OUT/lg_util_fan.o" -o "$OUT/v5fan"
+    "$OUT/lg_json_fan.o" "$OUT/lg_util_fan.o" -o "$OUT/lg6151m-fan"
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT INT TERM
@@ -69,7 +69,7 @@ expect() { # $1 = what, $2 = the value, $3 = what was read
 run_once() { # $1 = soc_max temp (millidegrees)
     printf '%s\n' "$1" > "$ZONE"
     printf '100\n' > "$FAN/pwm1"
-    "$OUT/v5fan" --once $COMMON > "$WORK/once.out" 2>&1
+    "$OUT/lg6151m-fan" --once $COMMON > "$WORK/once.out" 2>&1
 }
 
 printf 'mode=performance\n' > "$WORK/fan.conf"
@@ -108,7 +108,7 @@ printf 'mode=performance\n' > "$WORK/fan.conf"
 
 rm -f "$ZONE"
 printf '100\n' > "$FAN/pwm1"
-"$OUT/v5fan" --once $COMMON > "$WORK/once.out" 2>&1 || fail "no reading must not fail"
+"$OUT/lg6151m-fan" --once $COMMON > "$WORK/once.out" 2>&1 || fail "no reading must not fail"
 expect "no reading goes to the top level" "230" "$(cat "$FAN/pwm1")"
 grep -q 'temp=-1 level=7' "$WORK/once.out" || fail "the once line does not show the missing reading"
 checks=$((checks + 1))
@@ -120,7 +120,7 @@ printf '56000\n' > "$ZONE"
 printf '100\n' > "$FAN/pwm1"
 rm -f "$WORK/fan.beat"
 # shellcheck disable=SC2086
-"$OUT/v5fan" --interval-ms 1000 $COMMON > "$WORK/loop.out" 2>&1 &
+"$OUT/lg6151m-fan" --interval-ms 1000 $COMMON > "$WORK/loop.out" 2>&1 &
 pid=$!
 sleep 2
 kill -0 "$pid" 2>/dev/null || fail "the daemon left the loop early: $(cat "$WORK/loop.out")"
@@ -132,7 +132,7 @@ wait "$pid" || fail "a clean stop must exit 0"
 expect "a clean stop restores the boot speed" "100" "$(cat "$FAN/pwm1")"
 
 # A board with no tach fan: nothing is driven and the service row sees it.
-if "$OUT/v5fan" --once --thermal-root "$WORK/thermal" --hwmon-root "$WORK/quiet" \
+if "$OUT/lg6151m-fan" --once --thermal-root "$WORK/thermal" --hwmon-root "$WORK/quiet" \
         --conf "$WORK/fan.conf" --beat "$WORK/fan.beat" --state-dir "$WORK/state" > "$WORK/quiet.out" 2>&1; then
     fail "a board without a tach fan must exit non-zero"
 fi

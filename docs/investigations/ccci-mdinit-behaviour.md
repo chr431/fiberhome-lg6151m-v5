@@ -29,7 +29,7 @@ out of scope here; see
 4. **Host tests.** Every decision that does not need the device (boot-data
    layout, the `/sys/kernel/ccci/boot` line, the NVRAM marker contract) lives
    in [src/lg6151m-mdboot/mdboot.c](../../src/lg6151m-mdboot/mdboot.c) and is covered by
-   [tests/unit/c/test_v5mdboot.c](../../tests/unit/c/test_v5mdboot.c).
+   [tests/unit/c/test_lg6151m_mdboot.c](../../tests/unit/c/test_lg6151m_mdboot.c).
 
 Raw disassembly, string dumps and the boot transcript stay outside git under
 (local workstation capture) and

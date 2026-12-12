@@ -1,4 +1,4 @@
-"""Host unit test for v5fan's ladder: the decision, with no fan.
+"""Host unit test for lg6151m-fan's ladder: the decision, with no fan.
 
 Runs tests/unit/c/run_fan_tests.sh and requires zero failures. The C test
 holds the ladder - when each level is entered and left, what no reading

@@ -109,18 +109,18 @@ class ArchiveTests(unittest.TestCase):
         digest; a plaintext marker in it and a file that is not 7z are
         refused."""
         with tempfile.TemporaryDirectory() as tmp:
-            sealed = Path(tmp) / "v5_keys.7z"
+            sealed = Path(tmp) / "lg_keys.7z"
             sealed.write_bytes(keycheck.ARCHIVE_MAGIC + b"\x00" * 128)
             report = keycheck.archive_report(sealed)
             self.assertEqual(report["size"], 134)
             self.assertEqual(len(report["sha256"]), 64)
             # A filename in the clear means the header is not encrypted.
-            loose = Path(tmp) / "v5_keys.7z"
+            loose = Path(tmp) / "lg_keys.7z"
             loose.write_bytes(keycheck.ARCHIVE_MAGIC + b"update.key" + b"\x00" * 64)
             with self.assertRaises(keycheck.CheckError) as ctx:
                 keycheck.archive_report(loose)
             self.assertIn("-mhe=on", str(ctx.exception))
-            foreign = Path(tmp) / "v5_keys.7z"
+            foreign = Path(tmp) / "lg_keys.7z"
             foreign.write_bytes(b"PK\x03\x04")
             with self.assertRaises(keycheck.CheckError):
                 keycheck.archive_report(foreign)

@@ -1,7 +1,7 @@
 """The committed traces, replayed against a freshly built daemon.
 
 `test_fsd_replay.py` judges the replayer with fixtures it builds itself. This
-file judges the *daemon*: it compiles `v5mdfs` from the tree, replays each
+file judges the *daemon*: it compiles `lg6151m-mdfs` from the tree, replays each
 captured vendor boot against it, and fails if an answer that used to match
 stops matching, if an explanation has gone stale, or if an unexplained
 difference appears. It needs a pty and a compiler, so it skips where there is
@@ -50,10 +50,10 @@ class ReplayLive(unittest.TestCase):
         except OSError as exc:  # no /dev/ptmx in this sandbox
             raise unittest.SkipTest("no pty: %s" % exc)
         cls.tmp = tempfile.mkdtemp(prefix="fsd-replay-")
-        cls.binary = os.path.join(cls.tmp, "v5mdfs")
+        cls.binary = os.path.join(cls.tmp, "lg6151m-mdfs")
         cmd = [
             "gcc", "-O1", "-std=c11", "-Wall", "-Wextra", "-D_GNU_SOURCE",
-            "-Isrc/common", "-Isrc/v5mdfs", "-o", cls.binary,
+            "-Isrc/common", "-Isrc/lg6151m-mdfs", "-o", cls.binary,
         ] + [str(ROOT / s) for s in SOURCES]
         built = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         if built.returncode != 0:
@@ -203,9 +203,9 @@ class RpcReplayLive(unittest.TestCase):
         except OSError as exc:
             raise unittest.SkipTest("no pty: %s" % exc)
         cls.tmp = tempfile.mkdtemp(prefix="rpc-replay-")
-        cls.binary = os.path.join(cls.tmp, "v5rpcd")
+        cls.binary = os.path.join(cls.tmp, "lg6151m-rpcd")
         cmd = ["gcc", "-O1", "-std=c11", "-Wall", "-Wextra", "-pthread",
-               "-Isrc/common", "-Isrc/v5rpcd", "-o", cls.binary]
+               "-Isrc/common", "-Isrc/lg6151m-rpcd", "-o", cls.binary]
         built = subprocess.run(cmd + [str(ROOT / s) for s in RPC_SOURCES],
                                cwd=ROOT, capture_output=True, text=True)
         if built.returncode != 0:

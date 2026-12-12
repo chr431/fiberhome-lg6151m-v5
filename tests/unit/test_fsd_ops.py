@@ -4,7 +4,7 @@ E39 in docs/investigations/ccci-rpcd-fsd.md: a cold cell with the v5 pair
 logged 13 x 0x1017 (Shutdown, one zero word), 7 x 0x1021 (Restore, a UTF-16
 path under Z:), and 120 seeks answered -9. Each is a contract the vendor binary
 already spells out, and none of them can be judged without the daemon running -
-so the answers are asserted where the daemon is served: tests/unit/c/test_v5mdfs.c
+so the answers are asserted where the daemon is served: tests/unit/c/test_lg6151m_mdfs.c
 sends each request through fs_serve and reads the reply off the wire.
 
     test_shutdown_op                    0x1017: an empty element list, every
@@ -44,18 +44,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "tests" / "unit" / "c" / "run_libmipc_tests.sh"
-HARNESS = "tests/unit/c/test_v5mdfs.c"
+HARNESS = "tests/unit/c/test_lg6151m_mdfs.c"
 DAEMON_SOURCES = {"src/lg6151m-mdfs/fs_serve.c", "src/lg6151m-mdfs/fs_msg.c",
                   "src/lg6151m-mdfs/fs_binregion.c"}
 
 
 def compile_unit() -> str:
-    """The one command that builds test_v5mdfs: `"$CC"` up to its `&`."""
+    """The one command that builds test_lg6151m_mdfs: `"$CC"` up to its `&`."""
     for unit in RUNNER.read_text(encoding="utf-8").split('"$CC"')[1:]:
         unit = unit.split("&", 1)[0]
-        if '-o "$OUT/test_v5mdfs"' in unit:
+        if '-o "$OUT/test_lg6151m_mdfs"' in unit:
             return unit
-    raise AssertionError("run_libmipc_tests.sh no longer builds test_v5mdfs")
+    raise AssertionError("run_libmipc_tests.sh no longer builds test_lg6151m_mdfs")
 
 
 class FsdVenueTest(unittest.TestCase):
@@ -73,7 +73,7 @@ class FsdVenueTest(unittest.TestCase):
         # The binaries the runner executes, as the lines that name them.
         run = set(re.findall(r'^"\$OUT/([a-z0-9_]+)"$',
                              RUNNER.read_text(encoding="utf-8"), re.MULTILINE))
-        self.assertLessEqual({"test_v5mdfs"}, run,
+        self.assertLessEqual({"test_lg6151m_mdfs"}, run,
                              "a harness that is built but never run proves nothing")
 
 

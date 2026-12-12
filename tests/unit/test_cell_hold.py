@@ -29,7 +29,7 @@ class Fixture:
         (base / "sys/kernel/ccci").mkdir(parents=True)
         if md is not None:
             (base / cell_hold.CCCI_BOOT).write_text(md, encoding="utf-8")
-        self.log = base / "v5mdfs.log"
+        self.log = base / "lg6151m-mdfs.log"
         self.log.write_text("", encoding="utf-8")
 
     def process(self, pid: int, exe: str) -> None:
@@ -68,17 +68,17 @@ class CellHoldTest(unittest.TestCase):
 
     def test_processes_for_is_the_set_not_one_instance(self) -> None:
         fx = Fixture(self.base)
-        fx.process(11, "/usr/sbin/v5mdfs")
-        fx.process(12, "/usr/sbin/v5mdfs")
-        fx.process(13, "/usr/sbin/v5rpcd")
-        self.assertEqual(cell_hold.processes_for(fx.base, "/usr/sbin/v5mdfs"), [11, 12])
-        self.assertEqual(cell_hold.processes_for(fx.base, "/usr/sbin/v5rpcd"), [13])
+        fx.process(11, "/usr/sbin/lg6151m-mdfs")
+        fx.process(12, "/usr/sbin/lg6151m-mdfs")
+        fx.process(13, "/usr/sbin/lg6151m-rpcd")
+        self.assertEqual(cell_hold.processes_for(fx.base, "/usr/sbin/lg6151m-mdfs"), [11, 12])
+        self.assertEqual(cell_hold.processes_for(fx.base, "/usr/sbin/lg6151m-rpcd"), [13])
         self.assertEqual(cell_hold.processes_for(fx.base, "/usr/sbin/absent"), [])
 
     def test_a_deleted_binary_still_matches(self) -> None:
         fx = Fixture(self.base)
-        fx.process(21, "/usr/sbin/v5mdfs (deleted)")
-        self.assertEqual(cell_hold.processes_for(fx.base, "/usr/sbin/v5mdfs"), [21])
+        fx.process(21, "/usr/sbin/lg6151m-mdfs (deleted)")
+        self.assertEqual(cell_hold.processes_for(fx.base, "/usr/sbin/lg6151m-mdfs"), [21])
 
     def test_a_wrapper_is_not_the_daemon(self) -> None:
         """A path that merely contains the name is a different identity."""
@@ -89,27 +89,27 @@ class CellHoldTest(unittest.TestCase):
 
     def test_a_quiet_hold_passes_and_writes_every_sample(self) -> None:
         fx = Fixture(self.base)
-        fx.process(41, "/usr/sbin/v5mdfs")
-        fx.process(42, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-mdfs")
+        fx.process(42, "/usr/sbin/lg6151m-rpcd")
         code, out = fx.run("--samples", "3")
         self.assertEqual(code, 0, out)
         rows = (self.base / "hold.tsv").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(rows[0].split("\t")[:4], ["sample", "at", "md", "v5rpcd"])
+        self.assertEqual(rows[0].split("\t")[:4], ["sample", "at", "md", "lg6151m-rpcd"])
         self.assertEqual(len(rows), 5)  # header, three samples, verdict
         self.assertTrue(rows[-1].startswith("VERDICT\tpass"), rows[-1])
 
     def test_a_missing_role_fails_the_hold(self) -> None:
         fx = Fixture(self.base)
-        fx.process(41, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-rpcd")
         code, out = fx.run("--samples", "2")
         self.assertEqual(code, 1)
-        self.assertIn("v5mdfs is not running", out)
+        self.assertIn("lg6151m-mdfs is not running", out)
 
     def test_a_marker_from_an_earlier_boot_is_reported_not_ignored(self) -> None:
         """The log appends across boots: say so rather than read as clean."""
         fx = Fixture(self.base)
-        fx.process(41, "/usr/sbin/v5mdfs")
-        fx.process(42, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-mdfs")
+        fx.process(42, "/usr/sbin/lg6151m-rpcd")
         fx.log.write_text("boot: ok\nassert: dev_fs.c:818\n", encoding="utf-8")
         code, out = fx.run("--samples", "1")
         self.assertEqual(code, 0, out)
@@ -118,9 +118,9 @@ class CellHoldTest(unittest.TestCase):
 
     def test_a_marker_that_appears_during_the_hold_fails(self) -> None:
         rows = [
-            {"at": "t1", "md": 4, "roles": {"v5mdfs": [1], "v5rpcd": [2]},
+            {"at": "t1", "md": 4, "roles": {"lg6151m-mdfs": [1], "lg6151m-rpcd": [2]},
              "markers": {"mdfs.err": 1}},
-            {"at": "t2", "md": 4, "roles": {"v5mdfs": [1], "v5rpcd": [2]},
+            {"at": "t2", "md": 4, "roles": {"lg6151m-mdfs": [1], "lg6151m-rpcd": [2]},
              "markers": {"mdfs.err": 3}},
         ]
         ok, why = cell_hold.verdict(rows, cell_hold.DEFAULT_ROLES)
@@ -129,8 +129,8 @@ class CellHoldTest(unittest.TestCase):
 
     def test_a_modem_that_never_reached_ready_fails(self) -> None:
         fx = Fixture(self.base, md="md1:3\n")
-        fx.process(41, "/usr/sbin/v5mdfs")
-        fx.process(42, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-mdfs")
+        fx.process(42, "/usr/sbin/lg6151m-rpcd")
         code, out = fx.run("--samples", "2")
         self.assertEqual(code, 1)
         self.assertIn("below 4", out)
@@ -138,11 +138,11 @@ class CellHoldTest(unittest.TestCase):
     def test_one_good_sample_is_not_a_hold(self) -> None:
         """The verdict is the series: a role that dies is caught at any sample."""
         fx = Fixture(self.base)
-        fx.process(41, "/usr/sbin/v5mdfs")
-        fx.process(42, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-mdfs")
+        fx.process(42, "/usr/sbin/lg6151m-rpcd")
         rows = [
-            {"at": "t1", "md": 4, "roles": {"v5mdfs": [1], "v5rpcd": [2]}, "markers": {}},
-            {"at": "t2", "md": 4, "roles": {"v5mdfs": [], "v5rpcd": [2]}, "markers": {}},
+            {"at": "t1", "md": 4, "roles": {"lg6151m-mdfs": [1], "lg6151m-rpcd": [2]}, "markers": {}},
+            {"at": "t2", "md": 4, "roles": {"lg6151m-mdfs": [], "lg6151m-rpcd": [2]}, "markers": {}},
         ]
         ok, why = cell_hold.verdict(rows, cell_hold.DEFAULT_ROLES)
         self.assertFalse(ok)
@@ -151,9 +151,9 @@ class CellHoldTest(unittest.TestCase):
     def test_a_marker_that_was_already_there_is_the_baseline(self) -> None:
         """The hold measures what appeared while it ran, not the boot before it."""
         rows = [
-            {"at": "t1", "md": 4, "roles": {"v5mdfs": [1], "v5rpcd": [2]},
+            {"at": "t1", "md": 4, "roles": {"lg6151m-mdfs": [1], "lg6151m-rpcd": [2]},
              "markers": {"mdfs.err": 2}},
-            {"at": "t2", "md": 4, "roles": {"v5mdfs": [1], "v5rpcd": [2]},
+            {"at": "t2", "md": 4, "roles": {"lg6151m-mdfs": [1], "lg6151m-rpcd": [2]},
              "markers": {"mdfs.err": 2}},
         ]
         ok, why = cell_hold.verdict(rows, cell_hold.DEFAULT_ROLES)
@@ -168,9 +168,9 @@ class CellHoldTest(unittest.TestCase):
 
     def test_the_block_round_trips_through_the_parser(self) -> None:
         fx = Fixture(self.base)
-        fx.process(41, "/usr/sbin/v5mdfs")
-        fx.process(42, "/usr/sbin/v5mdfs")
-        fx.process(43, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-mdfs")
+        fx.process(42, "/usr/sbin/lg6151m-mdfs")
+        fx.process(43, "/usr/sbin/lg6151m-rpcd")
         fx.log.write_text("dev_fs.c:818 bad\ndev_fs.c:818 again\n", encoding="utf-8")
         text = cell_hold.render_local(
             self.base, cell_hold.DEFAULT_ROLES, [fx.log],
@@ -182,7 +182,7 @@ class CellHoldTest(unittest.TestCase):
         self.assertEqual(parsed['md'], direct['md'])
         self.assertEqual(parsed['roles'], direct['roles'])
         self.assertEqual(parsed['markers'], direct['markers'])
-        self.assertEqual(parsed['roles']['v5mdfs'], [41, 42])
+        self.assertEqual(parsed['roles']['lg6151m-mdfs'], [41, 42])
         self.assertEqual(parsed['markers']['dev_fs.c:818'], 2)
 
     def test_a_remote_block_is_a_sample(self) -> None:
@@ -190,8 +190,8 @@ class CellHoldTest(unittest.TestCase):
         row = cell_hold.parse_block(text, cell_hold.DEFAULT_ROLES,
                                     cell_hold.DEFAULT_MARKERS)
         self.assertEqual(row['md'], 4)
-        self.assertEqual(row['roles']['v5rpcd'], [1234, 1240])
-        self.assertEqual(row['roles']['v5mdfs'], [1300])
+        self.assertEqual(row['roles']['lg6151m-rpcd'], [1234, 1240])
+        self.assertEqual(row['roles']['lg6151m-mdfs'], [1300])
         self.assertEqual(row['markers']['dev_fs.c:818'], 1)
         self.assertEqual(row['markers']['mdfs.err'], 2)
         self.assertNotIn('FS_OP_CMPTREAD[fs_ret:-', row['markers'])
@@ -200,7 +200,7 @@ class CellHoldTest(unittest.TestCase):
         text = 'MD 4\nROLE 7 99\nMARK 99 5\n'
         row = cell_hold.parse_block(text, cell_hold.DEFAULT_ROLES,
                                     cell_hold.DEFAULT_MARKERS)
-        self.assertEqual(row['roles'], {'v5rpcd': [], 'v5mdfs': []})
+        self.assertEqual(row['roles'], {'lg6151m-rpcd': [], 'lg6151m-mdfs': []})
         self.assertEqual(row['markers'], {})
 
     def test_the_remote_command_quotes_every_path_and_marker(self) -> None:
@@ -314,9 +314,9 @@ class CellHoldTest(unittest.TestCase):
 
     def test_a_role_needs_an_absolute_path(self) -> None:
         with self.assertRaises(Exception):
-            cell_hold.parse_role("v5mdfs=usr/sbin/v5mdfs")
+            cell_hold.parse_role("lg6151m-mdfs=usr/sbin/lg6151m-mdfs")
         with self.assertRaises(Exception):
-            cell_hold.parse_role("v5mdfs")
+            cell_hold.parse_role("lg6151m-mdfs")
 
 
 class WatchTest(unittest.TestCase):
@@ -339,8 +339,8 @@ class WatchTest(unittest.TestCase):
 
     def test_a_watched_node_is_copied_once_per_sample(self) -> None:
         fx = Fixture(self.base)
-        fx.process(41, "/usr/sbin/v5mdfs")
-        fx.process(42, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-mdfs")
+        fx.process(42, "/usr/sbin/lg6151m-rpcd")
         node = fx.base / "sys/kernel/ccci/md_chn"
         node.write_text("md0: port ccci_fs close\n", encoding="utf-8")
         code, _ = fx.run("--samples", "2", "--watch", "/sys/kernel/ccci/md_chn")
@@ -362,8 +362,8 @@ class WatchTest(unittest.TestCase):
         unreadable node is recorded and the verdict is unchanged.
         """
         fx = Fixture(self.base)
-        fx.process(41, "/usr/sbin/v5mdfs")
-        fx.process(42, "/usr/sbin/v5rpcd")
+        fx.process(41, "/usr/sbin/lg6151m-mdfs")
+        fx.process(42, "/usr/sbin/lg6151m-rpcd")
         code, _ = fx.run("--samples", "1", "--watch", "/dev/ccci_md1_sta")
         self.assertEqual(code, 0)
         body = (fx.base / "hold.tsv").read_text(encoding="utf-8")

@@ -575,7 +575,7 @@ import os, struct, sys, time
 args = sys.argv[1:]
 fd = os.open(args[args.index("--node") + 1], os.O_RDWR)
 os.read(fd, 4096)  # the request first: the delay must land inside the wait
-time.sleep(float(os.environ.get("V5_FAKE_DELAY", "0.14")))
+time.sleep(float(os.environ.get("LG_FAKE_DELAY", "0.14")))
 payload = struct.pack("<II", 0xffff1005, 1) + struct.pack("<I", 4) + b"\x00" * 4
 os.write(fd, struct.pack("<4I", 0, 16 + len(payload), 0, 0) + payload)
 while True:

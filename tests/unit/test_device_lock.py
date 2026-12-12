@@ -20,8 +20,8 @@ class DeviceLockTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self._old_local = os.environ.get("V5_LOCAL_DIR")
-        os.environ["V5_LOCAL_DIR"] = self.tmp.name
+        self._old_local = os.environ.get("LG_LOCAL_DIR")
+        os.environ["LG_LOCAL_DIR"] = self.tmp.name
         self._old_stale = device_lock.STALE_SEC
         self._old_sleep = device_lock.time.sleep
         device_lock.STALE_SEC = 900
@@ -30,9 +30,9 @@ class DeviceLockTests(unittest.TestCase):
         device_lock.STALE_SEC = self._old_stale
         device_lock.time.sleep = self._old_sleep
         if self._old_local is None:
-            os.environ.pop("V5_LOCAL_DIR", None)
+            os.environ.pop("LG_LOCAL_DIR", None)
         else:
-            os.environ["V5_LOCAL_DIR"] = self._old_local
+            os.environ["LG_LOCAL_DIR"] = self._old_local
 
     def call(self, fn, *args, **kwargs):
         buf = io.StringIO()

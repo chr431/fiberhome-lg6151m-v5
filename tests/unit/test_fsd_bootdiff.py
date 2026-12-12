@@ -45,7 +45,7 @@ def frame(op, items, header=b"\x00" * 8, count_override=None):
 
 
 def daemon_log(tmp, lines):
-    path = Path(tmp) / "v5mdfs.log"
+    path = Path(tmp) / "lg6151m-mdfs.log"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n")
     return path
@@ -366,7 +366,7 @@ class RequestTests(unittest.TestCase):
     what is a field, and a loose write's payload bytes are not one.
     """
 
-    def _run(self, tmp, left, right, comm_a="ccci_fsd", comm_b="v5mdfs",
+    def _run(self, tmp, left, right, comm_a="ccci_fsd", comm_b="lg6151m-mdfs",
              log_a=False, log_b=False):
         import argparse
 
@@ -400,7 +400,7 @@ class RequestTests(unittest.TestCase):
         self.assertEqual(B.request_shape(dirty[:64])["count"], 3)
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self._run(tmp, [request_line("ccci_fsd", dirty)],
-                                       [request_line("v5mdfs", clean)]), 0)
+                                       [request_line("lg6151m-mdfs", clean)]), 0)
 
     def test_a_daemon_log_is_a_whole_frame_source(self):
         """A boot of our daemon leaves its requests in its own log.
@@ -449,28 +449,28 @@ class RequestTests(unittest.TestCase):
                                              b"\x03" * 4, b"\x01" * 4])
         self.assertGreater(len(raw), 64)
         seen = [request_line_two("ccci_fsd", raw),
-                request_line_two("v5mdfs", other)]
+                request_line_two("lg6151m-mdfs", other)]
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self._run(tmp, [seen[0]], [seen[1]]), 1)
-        blind = [request_line("ccci_fsd", raw), request_line("v5mdfs", other)]
+        blind = [request_line("ccci_fsd", raw), request_line("lg6151m-mdfs", other)]
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self._run(tmp, [blind[0]], [blind[1]]), 0)
 
     def test_a_loose_write_is_judged_by_its_length_not_by_its_payload(self):
         same_length = [request_line("ccci_fsd", loose_request(b"A" * 40)),
-                       request_line("v5mdfs", loose_request(b"B" * 40))]
+                       request_line("lg6151m-mdfs", loose_request(b"B" * 40))]
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self._run(tmp, same_length,
                                        list(reversed(same_length))), 0)
         one_byte = [request_line("ccci_fsd", loose_request(b"A" * 40)),
-                    request_line("v5mdfs", loose_request(b"A" * 41))]
+                    request_line("lg6151m-mdfs", loose_request(b"A" * 41))]
         with tempfile.TemporaryDirectory() as tmp:
             # A payload length the window cannot see is reported, not judged.
             self.assertEqual(self._run(tmp, one_byte, list(reversed(one_byte))), 0)
 
     def test_a_different_op_is_a_difference(self):
         left = [request_line("ccci_fsd", request_frame(0x100c, [b"\x18\x00\x00\x00"]))]
-        right = [request_line("v5mdfs", request_frame(0x1001, [b"\x20\x00\x00\x00"]))]
+        right = [request_line("lg6151m-mdfs", request_frame(0x1001, [b"\x20\x00\x00\x00"]))]
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self._run(tmp, left, right), 1)
 
@@ -618,7 +618,7 @@ class RealPortsTests(unittest.TestCase):
     def test_a_cell_boot_repeats_its_pass(self):
         census = B.port_census(PORTS / "C1.trace")
         rpcd = census["ports"]["ccci_rpcd_com"]
-        mdfs = census["ports"]["v5mdfs"]
+        mdfs = census["ports"]["lg6151m-mdfs"]
         self.assertEqual(rpcd["frames"], 720)
         self.assertEqual(rpcd["uniform"], {"size": 45, "count": 16},
                          "16 passes, 45 polls each")

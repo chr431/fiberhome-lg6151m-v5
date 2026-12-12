@@ -75,8 +75,8 @@ DEFAULT_MARKERS = (
 )
 
 DEFAULT_ROLES = (
-    ("v5rpcd", "/usr/sbin/v5rpcd"),
-    ("v5mdfs", "/usr/sbin/v5mdfs"),
+    ("lg6151m-rpcd", "/usr/sbin/lg6151m-rpcd"),
+    ("lg6151m-mdfs", "/usr/sbin/lg6151m-mdfs"),
 )
 
 # The block a sample is made of. Markers are counted by line and not by

@@ -1,4 +1,4 @@
-"""Host-only checks for the v5pmic probes and their build script.
+"""Host-only checks for the lg6151m-pmic probes and their build script.
 
 The modules need a kernel tree and hardware; what a host can hold is the data
 they carry. The register tables, the #defines and the compatible strings are

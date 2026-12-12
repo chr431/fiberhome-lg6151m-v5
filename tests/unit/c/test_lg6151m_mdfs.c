@@ -35,7 +35,7 @@ static void ok(int cond, const char *what)
  * read whatever the host had there - which is how this suite came to run 22
  * checks fewer under CI than on the workstation and still report one failure
  * for a reason that lived in the host, not in the daemon. */
-static int v5_test_mkdirs(const char *prefix)
+static int mdfs_test_mkdirs(const char *prefix)
 {
     static const char *const parts[] = {
         "/mnt",
@@ -56,7 +56,7 @@ static int v5_test_mkdirs(const char *prefix)
     return 0;
 }
 
-static void v5_test_rmdirs(const char *prefix)
+static void mdfs_test_rmdirs(const char *prefix)
 {
     static const char *const parts[] = {
         "/mnt/vendor/nvdata/md/NVRAM/NVD_DATA",
@@ -524,12 +524,12 @@ static void test_create_dir(void)
        "past the last row there is no root");
 
     fs_server_init(&srv);
-    fs_path_set_prefix("/tmp/v5mdfs-cd");
-    (void)mkdir("/tmp/v5mdfs-cd", 0770);
-    (void)mkdir("/tmp/v5mdfs-cd/mnt", 0770);
-    (void)mkdir("/tmp/v5mdfs-cd/mnt/vendor", 0770);
-    (void)mkdir("/tmp/v5mdfs-cd/mnt/vendor/nvdata", 0770);
-    (void)mkdir("/tmp/v5mdfs-cd/mnt/vendor/nvdata/md", 0770);
+    fs_path_set_prefix("/tmp/lg6151m-mdfs-cd");
+    (void)mkdir("/tmp/lg6151m-mdfs-cd", 0770);
+    (void)mkdir("/tmp/lg6151m-mdfs-cd/mnt", 0770);
+    (void)mkdir("/tmp/lg6151m-mdfs-cd/mnt/vendor", 0770);
+    (void)mkdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/nvdata", 0770);
+    (void)mkdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/nvdata/md", 0770);
 
     /* "S:\mdota" - what the modem asks for twice a boot */
     {
@@ -549,7 +549,7 @@ static void test_create_dir(void)
         ok(reply[FS_MSG_HDR + 4] == 1, "createdir answers one packet");
         ok(reply[FS_MSG_HDR + 12] == 0 && reply[FS_MSG_HDR + 15] == 0,
            "createdir answers 0 when the directory is made");
-        ok(stat("/tmp/v5mdfs-cd/mnt/vendor/mdota", &st) == 0 && S_ISDIR(st.st_mode),
+        ok(stat("/tmp/lg6151m-mdfs-cd/mnt/vendor/mdota", &st) == 0 && S_ISDIR(st.st_mode),
            "S:\\mdota made /mnt/vendor/mdota");
 
         rlen = fs_serve(&srv, req, req_frame(req, 0, 0x1007, pk, ln, 1), reply,
@@ -573,7 +573,7 @@ static void test_create_dir(void)
                         sizeof reply);
         ok(rlen != 0 && reply[FS_MSG_HDR + 12] == 0,
            "a relative path is cut, not refused");
-        ok(stat("/tmp/v5mdfs-cd/mnt/vendor/nvdata/md/nv..", &st) == 0,
+        ok(stat("/tmp/lg6151m-mdfs-cd/mnt/vendor/nvdata/md/nv..", &st) == 0,
            "and the directory made is the cut name");
     }
 
@@ -590,9 +590,9 @@ static void test_create_dir(void)
         rlen = fs_serve(&srv, req, req_frame(req, 0, 0x1007, pk, ln, 1), reply,
                         sizeof reply);
         ok(rlen != 0 && reply[FS_MSG_HDR + 12] == 0, "U:\\sub answers 0");
-        ok(stat("/tmp/v5mdfs-cd/mnt/vendor/mdlpm", &st) == 0 && S_ISDIR(st.st_mode),
+        ok(stat("/tmp/lg6151m-mdfs-cd/mnt/vendor/mdlpm", &st) == 0 && S_ISDIR(st.st_mode),
            "U: brings its own root into being first");
-        ok(stat("/tmp/v5mdfs-cd/mnt/vendor/mdlpm/sub", &st) == 0,
+        ok(stat("/tmp/lg6151m-mdfs-cd/mnt/vendor/mdlpm/sub", &st) == 0,
            "and then the directory under it");
     }
 
@@ -615,7 +615,7 @@ static void test_create_dir(void)
            "removedir is answered");
         ok(reply[FS_MSG_HDR + 12] == 0,
            "removedir answers 0 and removes what createdir made");
-        ok(stat("/tmp/v5mdfs-cd/mnt/vendor/mdota", &st) != 0,
+        ok(stat("/tmp/lg6151m-mdfs-cd/mnt/vendor/mdota", &st) != 0,
            "and the directory is gone");
 
         rlen = fs_serve(&srv, req, req_frame(req, 0, 0x1008, pk, ln, 1), reply,
@@ -656,15 +656,15 @@ static void test_create_dir(void)
     }
 
     fs_path_set_prefix(NULL);
-    (void)rmdir("/tmp/v5mdfs-cd/mnt/vendor/mdlpm/sub");
-    (void)rmdir("/tmp/v5mdfs-cd/mnt/vendor/mdlpm");
-    (void)rmdir("/tmp/v5mdfs-cd/mnt/vendor/mdota");
-    (void)rmdir("/tmp/v5mdfs-cd/mnt/vendor/nvdata/md/nv..");
-    (void)rmdir("/tmp/v5mdfs-cd/mnt/vendor/nvdata/md");
-    (void)rmdir("/tmp/v5mdfs-cd/mnt/vendor/nvdata");
-    (void)rmdir("/tmp/v5mdfs-cd/mnt/vendor");
-    (void)rmdir("/tmp/v5mdfs-cd/mnt");
-    (void)rmdir("/tmp/v5mdfs-cd");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/mdlpm/sub");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/mdlpm");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/mdota");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/nvdata/md/nv..");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/nvdata/md");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt/vendor/nvdata");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt/vendor");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd/mnt");
+    (void)rmdir("/tmp/lg6151m-mdfs-cd");
 }
 
 /* The wakeup/init op is served, so its answer is a contract, not a detail:
@@ -782,12 +782,12 @@ static void test_write_continuation(void)
     ssize_t n;
 
     memset(buf, 0, sizeof buf);
-    fd = open("/tmp/v5mdfs-cont.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-cont.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for the continuation");
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-cont.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-cont.bin");
     s.last_handle = 7u;   /* a continuation carries no handle of its own */
-    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/v5mdfs-cont.bin");
+    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/lg6151m-mdfs-cont.bin");
 
     memset(req, 0, sizeof req);
     lg_ccci_wr32(req + 16, 0x1004u);
@@ -801,7 +801,7 @@ static void test_write_continuation(void)
        "the first byte written is the first payload byte");
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-cont.bin");
+    unlink("/tmp/lg6151m-mdfs-cont.bin");
 }
 
 /* A 0x1004 write whose data does not fit one frame: the first part is
@@ -819,11 +819,11 @@ static void test_write_first_part_clipped(void)
     int fd;
     ssize_t n;
 
-    fd = open("/tmp/v5mdfs-clip.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-clip.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for a clipped first part");
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-clip.bin");
-    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/v5mdfs-clip.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-clip.bin");
+    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/lg6151m-mdfs-clip.bin");
 
     memset(req, 0, sizeof req);
     lg_ccci_wr32(req + 8, 0x8000200eu);  /* this part's sequence word */
@@ -876,7 +876,7 @@ static void test_write_first_part_clipped(void)
 
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-clip.bin");
+    unlink("/tmp/lg6151m-mdfs-clip.bin");
 }
 
 /* A record that spans frames is answered once - on its last part, which is the
@@ -896,12 +896,12 @@ static void test_part_filling_the_wire_is_held(void)
     ssize_t n;
     int fd;
 
-    fd = open("/tmp/v5mdfs-once.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-once.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for the once-answered record");
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-once.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-once.bin");
     s.last_handle = 7u;
-    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/v5mdfs-once.bin");
+    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/lg6151m-mdfs-once.bin");
 
     /* 0x1004: a full frame of a record that declares 3,660 bytes */
     memset(req, 0, sizeof req);
@@ -933,17 +933,17 @@ static void test_part_filling_the_wire_is_held(void)
 
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-once.bin");
+    unlink("/tmp/lg6151m-mdfs-once.bin");
 
     /* 0x1024 follows the same rule. Here the parts after the head carry no
      * parameters at all, which is how the 16,384-byte records of the capture
      * arrive after their first part. */
-    fd = open("/tmp/v5mdfs-once2.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-once2.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for the once-answered composite record");
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-once2.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-once2.bin");
     s.last_handle = 7u;
-    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/v5mdfs-once2.bin");
+    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/lg6151m-mdfs-once2.bin");
 
     /* [count 3][name len 0][params len 44][params][data length][the data] */
     memset(req, 0, sizeof req);
@@ -1001,7 +1001,7 @@ static void test_part_filling_the_wire_is_held(void)
 
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-once2.bin");
+    unlink("/tmp/lg6151m-mdfs-once2.bin");
 }
 
 /* A 0x1024 continuation whose head word reads 0xffffffff: the record's own
@@ -1029,10 +1029,10 @@ static void test_continuation_without_zero_word(void)
     int magic = 0;
     int fd;
 
-    fd = open("/tmp/v5mdfs-ff.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-ff.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for the lost-zero continuation");
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-ff.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-ff.bin");
     s.last_handle = 7u;
 
     memset(req, 0xFF, sizeof req);
@@ -1050,7 +1050,7 @@ static void test_continuation_without_zero_word(void)
     ok(!magic, "the reply carries no 4 GiB record length");
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-ff.bin");
+    unlink("/tmp/lg6151m-mdfs-ff.bin");
 }
 
 
@@ -1070,10 +1070,10 @@ static void test_cmpt_continuation_writes_its_framing_words(void)
     ssize_t n;
     int fd;
 
-    fd = open("/tmp/v5mdfs-cmpt-cont.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-cmpt-cont.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for the composite continuation");
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-cmpt-cont.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-cmpt-cont.bin");
     s.last_handle = 7u;
 
     memset(req, 0, sizeof req);
@@ -1092,7 +1092,7 @@ static void test_cmpt_continuation_writes_its_framing_words(void)
        "the record bytes follow at their own offset");
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-cmpt-cont.bin");
+    unlink("/tmp/lg6151m-mdfs-cmpt-cont.bin");
 }
 
 /* A composite continuation whose head word is not zero carries the record's
@@ -1111,10 +1111,10 @@ static void test_cont_head_word_is_payload(void)
     ssize_t n;
     int fd;
 
-    fd = open("/tmp/v5mdfs-cont-head.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-cont-head.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for a continuation's head word");
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-cont-head.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-cont-head.bin");
     s.last_handle = 7u;
 
     memset(req, 0, sizeof req);
@@ -1133,7 +1133,7 @@ static void test_cont_head_word_is_payload(void)
        "and the payload follows it");
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-cont-head.bin");
+    unlink("/tmp/lg6151m-mdfs-cont-head.bin");
 }
 
 struct stream_capture {
@@ -1167,14 +1167,14 @@ static void test_bulk_stream(void)
     memset(&cap, 0, sizeof cap);
     for (i = 0; i < sizeof data; i++)
         data[i] = (uint8_t)i;
-    fd = open("/tmp/v5mdfs-bulk.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    fd = open("/tmp/lg6151m-mdfs-bulk.bin", O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "temp file for the bulk read");
     ok(write(fd, data, sizeof data) == (ssize_t)sizeof data, "file filled");
     ok(lseek(fd, 0, SEEK_SET) == 0, "rewound");
 
     fs_server_init(&s);
-    plant_slot(&s, fd, 7u, "/tmp/v5mdfs-bulk.bin");
-    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/v5mdfs-bulk.bin");
+    plant_slot(&s, fd, 7u, "/tmp/lg6151m-mdfs-bulk.bin");
+    snprintf(s.path[0], sizeof s.path[0], "%s", "/tmp/lg6151m-mdfs-bulk.bin");
 
     memset(req, 0, sizeof req);
     lg_ccci_wr32(req + 16, 0x1003u);   /* op */
@@ -1204,7 +1204,7 @@ static void test_bulk_stream(void)
        "a streamed frame carries the request's tag on every frame");
     close(fd);
     s.fd[0] = -1;
-    unlink("/tmp/v5mdfs-bulk.bin");
+    unlink("/tmp/lg6151m-mdfs-bulk.bin");
 }
 /* The step word decides what a composite op does. Measured traffic always sets
  * the bit its step needs - reads arrive as 0x1d, writes as 0x25, 0x31, 0x35 and
@@ -1232,7 +1232,7 @@ static void test_composite_steps(void)
         ok(0, "mkdtemp for the composite venue");
         return;
     }
-    ok(v5_test_mkdirs(dir) == 0, "the venue's roots exist");
+    ok(mdfs_test_mkdirs(dir) == 0, "the venue's roots exist");
     fs_path_set_prefix(dir);
     snprintf(record, sizeof record,
              "%s/mnt/vendor/nvdata/md/NVRAM/NVD_DATA/LD6G_004", dir);
@@ -1312,7 +1312,7 @@ static void test_composite_steps(void)
      * investigation rather than changed here. */
     unlink(record);
     fs_path_set_prefix(NULL);
-    v5_test_rmdirs(dir);
+    mdfs_test_rmdirs(dir);
 }
 
 /* A composite read of a record larger than one frame. The vendor answers
@@ -1353,7 +1353,7 @@ static void test_cmpt_stream(void)
     }
     snprintf(path, sizeof path, "%s/mnt/vendor/nvdata/md/NVRAM/NVD_DATA/MC04_010",
              dir);
-    ok(v5_test_mkdirs(dir) == 0, "the venue's roots exist");
+    ok(mdfs_test_mkdirs(dir) == 0, "the venue's roots exist");
     fs_path_set_prefix(dir);
     fd = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
     ok(fd >= 0, "a 43,808-byte record on disk");
@@ -1397,7 +1397,7 @@ static void test_cmpt_stream(void)
     ok(lg_ccci_rd32(cap.first + 16) == 0xFFFF1022u, "the op word is 0x1022");
     unlink(path);
     fs_path_set_prefix(NULL);
-    v5_test_rmdirs(dir);
+    mdfs_test_rmdirs(dir);
 }
 
 /* A composite read of a file that is not there is a *failed* read, and its
@@ -1429,7 +1429,7 @@ static void test_cmpt_missing(void)
         ok(0, "mkdtemp for the missing-file venue");
         return;
     }
-    ok(v5_test_mkdirs(dir) == 0, "the venue's roots exist");
+    ok(mdfs_test_mkdirs(dir) == 0, "the venue's roots exist");
     fs_path_set_prefix(dir);
     snprintf(record, sizeof record,
              "%s/mnt/vendor/nvdata/md/NVRAM/NVD_DATA/MC04_010", dir);
@@ -1465,7 +1465,7 @@ static void test_cmpt_missing(void)
        "packet2 is the byte count and a failure reads nothing");
     ok(lg_ccci_rd32(reply + 52) == 0u, "and no payload follows");
     fs_path_set_prefix(NULL);
-    v5_test_rmdirs(dir);
+    mdfs_test_rmdirs(dir);
 }
 
 static void test_params(void)
@@ -1509,8 +1509,8 @@ static void test_params(void)
 
 static void test_copy_path(void)
 {
-    const char *src = "/tmp/v5mdfs-copy-src";
-    const char *dst = "/tmp/v5mdfs-copy-dst";
+    const char *src = "/tmp/lg6151m-mdfs-copy-src";
+    const char *dst = "/tmp/lg6151m-mdfs-copy-dst";
     uint8_t buf[32];
     int fd;
     ssize_t n;
@@ -1533,7 +1533,7 @@ static void test_copy_path(void)
            "destination holds the same bytes");
         close(fd);
     }
-    ok(fs_copy_path("/tmp/v5mdfs-copy-missing", "/tmp/v5mdfs-copy-dst2") == -1,
+    ok(fs_copy_path("/tmp/lg6151m-mdfs-copy-missing", "/tmp/lg6151m-mdfs-copy-dst2") == -1,
        "a missing source fails");
     ok(fs_copy_path(src, "/tmp/nowhere/x") == -1, "an unwritable destination fails");
     unlink(dst);
@@ -2217,7 +2217,7 @@ static void test_table_full_keeps_writing(void)
         ok(0, "mkdtemp for the full-table venue");
         return;
     }
-    ok(v5_test_mkdirs(dir) == 0, "the full-table venue's roots exist");
+    ok(mdfs_test_mkdirs(dir) == 0, "the full-table venue's roots exist");
     fs_path_set_prefix(dir);
     fs_server_init(&srv);
     memset(data, 'Q', sizeof data);
@@ -2263,7 +2263,7 @@ static void test_table_full_keeps_writing(void)
            "and holds its own bytes, not another file's");
     }
     fs_path_set_prefix(NULL);
-    v5_test_rmdirs(dir);
+    mdfs_test_rmdirs(dir);
 }
 
 static void test_names(void)
@@ -2558,7 +2558,7 @@ static int32_t walk(struct fs_server *srv, const char *pattern, uint8_t need,
 
 /* The directory listing and the attribute word, against the vendor's own
  * readdir loop - and against the request the modem makes on this box, read out
- * of v5mdfs.log on 2026-11-30: `T:\misc_data\cacerts\tls\*.*`, need 1, mask 0,
+ * of lg6151m-mdfs.log on 2026-11-30: `T:\misc_data\cacerts\tls\*.*`, need 1, mask 0,
  * room for 0x80 units. */
 static void test_find_listing(void)
 {

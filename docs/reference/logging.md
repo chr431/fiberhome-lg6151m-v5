@@ -323,7 +323,7 @@ The GUI answers `GET /api/v1/logs?file=&n=` with a bounded tail of any
   `tests/unit/test_p2_services.py` (logd + super
   scenarios: the kernel ring through a pipe stand-in, the cursor across a
   restart, the retention bands, a crash named and kept, the intake to the
-  ledger), [p2_unit.c](../../tests/unit/c/p2_unit.c) (levels, the ring's
+  ledger), `tests/unit/c/p2_unit.c` (retired with the V5 userspace) (levels, the ring's
   parse and capture window, the expiry rule, the intake line).
 - Hostapd wrapper: `tests/unit/test_v5hostapd.py`
   (line forwarding, pidfile, TERM) and the WiFi hygiene checks in

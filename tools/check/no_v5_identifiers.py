@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Refuse V5 identifiers in openwrt/ and the platform layer (ADR-0062).
 
-Phase 1 (platform rename):
-- File and directory names under openwrt/, patches/, board/, and the 12
-  platform src/ directories must not contain 'v5' (case-insensitive).
+The scope (PR-6.6):
+- File and directory names under openwrt/, patches/, board/, tools/, tests/,
+  .github/, the Makefile and the platform src/ directories must not carry a
+  `v5` token (case-insensitive; a build generation like `dev5` is not one).
 - Code under openwrt/ (excluding prose README.md and registered
   interop-surface.tsv) and the 12 platform src/ directories must not carry
   renamed platform identifiers (v5_*, V5_*, v5ccci_*, v5hash_*, V5HASH_*,
@@ -43,6 +44,34 @@ EXEMPT_PROSE = {
     "openwrt/README.md",
     "openwrt/interop-surface.tsv",
 }
+# A V5 token in a path component: `v5` as a name, not the digits of a build
+# generation (`dev5` is a V5 build, not a V5 identifier).
+V5_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])v5(?![0-9])", re.IGNORECASE)
+# What may still carry a V5 name in the paths this gate judges, with the reason.
+# Everything else is refused; an entry here is a decision, not an oversight.
+# Tokens that name something that is not ours to rename: a workstation fact, the
+# V5 image's own vocabulary, or a table column that says "V5" on purpose.
+ALLOWED_TOKENS = {
+    "V5_PARITY_MATRIX": "the V5 matrix document; PR-6.7 moves it to docs/archive/",
+    "v5_string": "the interop table's column for a V5 string (openwrt/interop-surface.tsv)",
+    "v5_deploy": "the deploy key pair's file name under _local/keys (local-layout.md)",
+    "v5_deploy_ed25519": "the same pair's public half",
+    "V5_LOG": "a marker the V5 image's init scripts write; the name is the device's",
+    "V5_CMDLINE": "the cmdline line the V5 image's init writes; the name is the device's",
+    "V5_PUBKEY": "the key path the V5 image's v5update reads; the name is the device's",
+    "V5_ROOTFS_READY": "the boot marker the V5 image's rcS prints; the name is the device's",
+    "v5_health_sample_gap_ms": "a field the V5 health plane publishes",
+    "V5_BOOT_DONE": "the V5 image's boot-done marker; the name is the device's",
+    "v5_v4": "capcheck's column label for a row that holds the V5/V4 comparison",
+}
+EXEMPT = {
+    "tools/check/no_v5_identifiers.py": "the gate names what it refuses",
+    "tests/unit/test_no_v5_identifiers.py": "the gate's test names what it refuses",
+    "tools/devkit/v5trip.py": "the V5 return path ADR-0068 keeps; it leaves with the V5 line",
+    "tests/unit/test_v5trip.py": "the test of the tool above",
+    "tools/archive/v5lan-up.sh": "an archived V5 script, kept as history",
+    "tools/check/archive_freeze.tsv": "the frozen archive's manifest names the archived files as they are",
+}
 
 
 def load_platform_paths(root: Path) -> list[str]:
@@ -79,17 +108,20 @@ def check_tree(root: Path) -> list[str]:
     findings: list[str] = []
     platform = load_platform_paths(root)
     src_platform = [p for p in platform if p.startswith("src/")]
-    name_checked = tuple(["openwrt", "patches", "board", *src_platform])
-    code_checked = tuple(["openwrt", *src_platform])
+    name_checked = tuple(["openwrt", "patches", "board", "tools", "tests", ".github",
+                          "Makefile", *src_platform])
+    code_checked = tuple(["openwrt", "tools", "tests", ".github", "Makefile", *src_platform])
 
     for rel in collect_files(root, name_checked):
+        if rel in EXEMPT:
+            continue
         for part in Path(rel).parts:
-            if "v5" in part.lower():
-                findings.append(f"{rel}: path component '{part}' contains 'v5'")
+            if V5_TOKEN_RE.search(part):
+                findings.append(f"{rel}: path component '{part}' carries a V5 name")
                 break
 
     for rel in collect_files(root, code_checked):
-        if rel in EXEMPT_PROSE:
+        if rel in EXEMPT_PROSE or rel in EXEMPT:
             continue
         p = root / rel
         if not p.is_file():
@@ -99,8 +131,9 @@ def check_tree(root: Path) -> list[str]:
         except UnicodeDecodeError:
             continue
         for lineno, line in enumerate(text.splitlines(), 1):
-            m = BAD_IDENT_RE.search(line)
-            if m:
+            for m in BAD_IDENT_RE.finditer(line):
+                if m.group(0) in ALLOWED_TOKENS:
+                    continue
                 findings.append(f"{rel}:{lineno}: forbidden V5 identifier '{m.group(0)}'")
     return findings
 
@@ -120,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
         if len(findings) > 30:
             sys.stderr.write(f"no_v5_identifiers: ... and {len(findings) - 30} more\n")
         return 1
-    print("no_v5_identifiers: OK (openwrt/ and platform layer)")
+    print("no_v5_identifiers: OK (openwrt/, patches/, board/, platform layer, tools/,"
+          " tests/, Makefile, .github/)")
     return 0
 
 

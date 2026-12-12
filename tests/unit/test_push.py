@@ -250,7 +250,7 @@ class PushKeyOnlyTests(unittest.TestCase):
         self.assertIn(str(missing), message)
         self.assertIn("--key", message)
         self.assertFalse(marker.exists(), "the secrets module was imported at run time")
-        self.assertNotIn("v5_device_local", sys.modules)
+        self.assertNotIn("device_local", sys.modules)
         self.assertEqual(self.client_cls.connects, [], "no connect without a key")
 
     def test_host_argument_overrides_default_host(self) -> None:

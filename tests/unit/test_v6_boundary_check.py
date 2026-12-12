@@ -63,7 +63,7 @@ class V6BoundaryCheckTests(unittest.TestCase):
         pkg.mkdir(parents=True)
         (pkg / "Makefile").write_text(
             "define Build/Compile\n"
-            "\tsed 's/a/b/' $(V5_REPO_ROOT)/src/v5netd/foo.c\n"
+            "\tsed 's/a/b/' $(LG_REPO_ROOT)/src/v5netd/foo.c\n"
             "endef\n",
             encoding="utf-8",
         )

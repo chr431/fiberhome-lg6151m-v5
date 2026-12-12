@@ -1,4 +1,4 @@
-"""v5fan with the real binary, on a fake sysfs tree.
+"""lg6151m-fan with the real binary, on a fake sysfs tree.
 
 Runs tests/unit/c/run_fan_stage_tests.sh and requires zero failures: the
 fitted fan is found by its tachometer and the zone by its name, the boot

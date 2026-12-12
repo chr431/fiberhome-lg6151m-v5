@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build and run the v5modemd policy test: the supervised-redial decision.
+# Build and run the lg6151m-modemd policy test: the supervised-redial decision.
 # Usage: tests/unit/c/run_lg6151m_modemd_tests.sh [cc]
 set -eu
 
