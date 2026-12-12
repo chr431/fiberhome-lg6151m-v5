@@ -4,10 +4,13 @@
 #   v6_prepare_tree.sh --from-zero [--dest <dir>] [--archive <tarball>] [--feed <dir>]
 #   v6_prepare_tree.sh --verify [--dest <dir>]
 #   v6_prepare_tree.sh --plan [--dest <dir>] [--archive <tarball>] [--feed <dir>]
+#   v6_prepare_tree.sh --series-only --dest <dir>
 #
 # --from-zero refuses a destination that already exists. The base tree is
 # obtained from the pin in sources.lock, verified, unpacked, stripped of the
 # exclusion list, and changed only by the rows in openwrt/target/overlay.tsv.
+# The kernel patch series is installed from openwrt/kernel/series.map, the only
+# declaration of it; --series-only reinstalls that series into an existing tree.
 # --verify recomputes every derived file and refuses a difference. --plan
 # prints the same steps and touches nothing.
 #
@@ -36,7 +39,7 @@ OK=0
 ALLOW_DRVFS=0
 
 usage() {
-    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 fail() {
@@ -80,6 +83,7 @@ while [ "$#" -gt 0 ]; do
         --from-zero) MODE=from-zero; shift ;;
         --verify) MODE=verify; shift ;;
         --plan) MODE=plan; shift ;;
+        --series-only) MODE=series; shift ;;
         --dest) need_value "$1" "$#"; DEST=$2; shift 2 ;;
         --archive) need_value "$1" "$#"; ARCHIVE=$2; shift 2 ;;
         --feed) need_value "$1" "$#"; FEED=$2; shift 2 ;;
@@ -107,9 +111,11 @@ fi
 LOCK=$ROOT/sources.lock
 FEEDS=$ROOT/openwrt/feeds.lock
 REGISTRY=$ROOT/openwrt/target/overlay.tsv
+SERIES=$ROOT/openwrt/kernel/series.map
 [ -f "$LOCK" ] || fail "missing $LOCK"
 [ -f "$FEEDS" ] || fail "missing $FEEDS"
 [ -f "$REGISTRY" ] || fail "missing $REGISTRY"
+[ -f "$SERIES" ] || fail "missing $SERIES"
 
 BASE_ROW=openwrt-mt6990
 BASE_LINE=$(awk -F'\t' -v n="$BASE_ROW" '$1 == n { print; exit }' "$LOCK")
@@ -145,6 +151,67 @@ feed_rows() {
         }
         END { exit bad }
     ' "$FEEDS"
+}
+
+series_rows() {
+    awk -F'\t' '
+        /^#/ { next }
+        NF == 0 { next }
+        !seen && $1 == "authority" && $2 == "target" && $3 == "action" && $4 == "reason" { seen = 1; next }
+        { print }
+    ' "$SERIES"
+}
+
+apply_series() {
+    local dest=$1 authority target action reason src applied=0
+    while IFS=$'\t' read -r authority target action reason; do
+        [ -n "$action" ] || continue
+        case "$action" in
+            copy|copy-strip-prefix)
+                [ -n "$authority" ] && [ "$authority" != "-" ] || fail "series row $target names no authority"
+                src=$(file_source "file:$authority")
+                [ -f "$src" ] || fail "series authority does not exist: $authority"
+                mkdir -p "$(dirname -- "$dest/$target")"
+                if [ "$action" = copy ]; then
+                    cp -p "$src" "$dest/$target"
+                else
+                    sed 's#drivers/net/wireless/mediatek/mt76/##g' "$src" > "$dest/$target"
+                fi
+                applied=$((applied + 1))
+                ;;
+            drop)
+                [ -n "$target" ] && [ "$target" != "-" ] || fail "series drop row names no target"
+                rm -f -- "$dest/$target"
+                ;;
+            not-carried) ;;
+            *) fail "unknown series action: $action" ;;
+        esac
+    done < <(series_rows)
+    say "installed $applied kernel patches from $SERIES"
+}
+
+verify_series() {
+    local dest=$1 authority target action reason src expected
+    while IFS=$'\t' read -r authority target action reason; do
+        [ -n "$action" ] || continue
+        case "$action" in
+            copy)
+                src=$(file_source "file:$authority")
+                cmp -s "$src" "$dest/$target" || fail "$target does not equal its authority $authority"
+                ;;
+            copy-strip-prefix)
+                src=$(file_source "file:$authority")
+                expected=$WORK/expected-series
+                sed 's#drivers/net/wireless/mediatek/mt76/##g' "$src" > "$expected"
+                cmp -s "$expected" "$dest/$target" || fail "$target does not equal the rewritten $authority"
+                ;;
+            drop)
+                [ ! -e "$dest/$target" ] || fail "series drop row $target: it is still in the tree"
+                ;;
+            not-carried) ;;
+            *) fail "unknown series action: $action" ;;
+        esac
+    done < <(series_rows)
 }
 
 write_feeds_conf() {
@@ -546,6 +613,8 @@ from_zero() {
         apply_row "$DEST" "$path" "$kind" "$source" "$reason"
     done < <(overlay_rows)
 
+    apply_series "$DEST"
+
     if [ -z "$FEED" ]; then
         say "the tree holds the base and the upstream feeds only; pass --feed <dir> to mount a local feed"
     fi
@@ -572,6 +641,8 @@ verify_tree() {
         verify_row "$DEST" "$path" "$kind" "$source" "$reason"
     done < <(overlay_rows)
 
+    verify_series "$DEST"
+
     for name in lg6851f_sign_tool private-key.pem public-key.pem; do
         [ -e "$DEST/$name" ] && fail "the exclusion $name is present"
     done
@@ -587,6 +658,17 @@ verify_tree() {
     fi
 }
 
+series_only() {
+    [ -n "$DEST" ] || fail "--series-only needs --dest <dir>"
+    DEST=$(realpath -m -- "$DEST")
+    refuse_slow_fs "$DEST"
+    [ -d "$DEST" ] || fail "destination does not exist: $DEST"
+    WORK=$(mktemp -d)
+    apply_series "$DEST"
+    OK=1
+    say "the kernel series is installed in $DEST; nothing else was touched"
+}
+
 plan() {
     local path kind source reason name url commit
     say "plan: base tree $BASE_ROW $BASE_REF -> $DEST"
@@ -598,6 +680,11 @@ plan() {
         [ -n "$path" ] || continue
         say "  row: $path ($kind) <- $source"
     done < <(overlay_rows)
+    say "plan: install the kernel series from $SERIES"
+    while IFS=$'\t' read -r authority target action reason; do
+        [ -n "$action" ] || continue
+        say "  series: $authority -> $target ($action)"
+    done < <(series_rows)
     say "plan: feeds.conf from $FEEDS"
     feed_rows | while IFS=$'\t' read -r name url commit; do
         say "  src-git $name $url^$commit"
@@ -615,5 +702,6 @@ case "$MODE" in
     from-zero) from_zero ;;
     verify) verify_tree ;;
     plan) plan ;;
+    series) series_only ;;
     *) fail "unknown mode: $MODE" ;;
 esac
