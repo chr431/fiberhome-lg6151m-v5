@@ -45,6 +45,9 @@ def git_blob_bytes(rel: str) -> bytes | None:
 RELEASE_NAMESPACE = "v5-release"
 RELEASE_PRINCIPAL = "release@v5"
 DEFAULT_RELEASE_KEY = "_local/keys/release_ed25519.pub"
+V6_RELEASE_NAMESPACE = "lg6151m-release"
+V6_RELEASE_PRINCIPAL = "release@lg6151m"
+V6_DEFAULT_RELEASE_KEY = "_local/keys/lg6151m_release_ed25519.pub"
 DEFAULT_ALLOWED_SIGNERS = "docs/reference/release_allowed_signers"
 
 
@@ -62,22 +65,26 @@ def key_fingerprint(pub: Path) -> str:
     return fields[1]
 
 
-def sign_manifest(manifest: Path, key: Path, signers: Path) -> Path:
+def sign_manifest(manifest: Path, key: Path, signers: Path,
+                  principal: str = RELEASE_PRINCIPAL,
+                  namespace: str = RELEASE_NAMESPACE) -> Path:
     """Sign the exact manifest bytes, then verify before returning."""
     signature = manifest.with_name(manifest.name + ".sig")
     if signature.exists():
         signature.unlink()
-    res = run_keygen(["-Y", "sign", "-f", str(key), "-n", RELEASE_NAMESPACE, str(manifest)])
+    res = run_keygen(["-Y", "sign", "-f", str(key), "-n", namespace, str(manifest)])
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip())
-    verify_manifest(manifest, signature, signers)
+    verify_manifest(manifest, signature, signers, principal=principal, namespace=namespace)
     return signature
 
 
-def verify_manifest(manifest: Path, signature: Path, signers: Path) -> None:
+def verify_manifest(manifest: Path, signature: Path, signers: Path,
+                    principal: str = RELEASE_PRINCIPAL,
+                    namespace: str = RELEASE_NAMESPACE) -> None:
     with manifest.open("rb") as fh:
-        res = run_keygen(["-Y", "verify", "-f", str(signers), "-I", RELEASE_PRINCIPAL,
-                          "-n", RELEASE_NAMESPACE, "-s", str(signature)], stdin=fh)
+        res = run_keygen(["-Y", "verify", "-f", str(signers), "-I", principal,
+                          "-n", namespace, "-s", str(signature)], stdin=fh)
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip())
 
@@ -110,7 +117,9 @@ def main() -> int:
     ap.add_argument("--sbom", action="store_true", help="write SBOM into the release directory")
     ap.add_argument("--tag-only", action="store_true", help="create a signed tag from an existing clean manifest")
     ap.add_argument("--tag", action="store_true", help="create an SSH-signed annotated tag")
-    ap.add_argument("--signing-key", default=DEFAULT_RELEASE_KEY,
+    ap.add_argument("--generation", choices=("v5", "v6"), default=None,
+                    help="release schema & identity (auto-detected from --version major)")
+    ap.add_argument("--signing-key", default=None,
                     help="release key public half; the private key must sit beside it without .pub")
     ap.add_argument("--allowed-signers", default=DEFAULT_ALLOWED_SIGNERS,
                     help="tracked release_allowed_signers file")
@@ -123,9 +132,15 @@ def main() -> int:
                     help="unsigned boot image whose sha256 is recorded for rebuild verification")
     ap.add_argument("--rootfs", default=None, help="rootfs squashfs image for full-image release")
     ap.add_argument("--bundle", default=None, help="signed .v5u update bundle for full-image release")
+    ap.add_argument("--sysupgrade", default=None, help="signed V6 lg6151m-v6-sysupgrade.tar")
+    ap.add_argument("--audit", default=None, help="V6 v6-image-audit.json provenance document")
     args = ap.parse_args()
+    generation = args.generation or ("v6" if args.version.startswith("6.") else "v5")
+    rel_namespace = V6_RELEASE_NAMESPACE if generation == "v6" else RELEASE_NAMESPACE
+    rel_principal = V6_RELEASE_PRINCIPAL if generation == "v6" else RELEASE_PRINCIPAL
+    default_key = V6_DEFAULT_RELEASE_KEY if generation == "v6" else DEFAULT_RELEASE_KEY
     sign = not args.no_sign
-    signing_key = Path(args.signing_key)
+    signing_key = Path(args.signing_key or default_key)
     if not signing_key.is_absolute():
         signing_key = ROOT / signing_key
     allowed_signers = Path(args.allowed_signers)
@@ -173,7 +188,8 @@ def main() -> int:
                       file=sys.stderr)
                 return 2
             try:
-                verify_manifest(manifest_path, signature, allowed_signers)
+                verify_manifest(manifest_path, signature, allowed_signers,
+                                principal=rel_principal, namespace=rel_namespace)
             except RuntimeError as exc:
                 print(f"release: manifest signature does not verify: {exc}", file=sys.stderr)
                 return 2
@@ -237,7 +253,8 @@ def main() -> int:
         for row in deploy_rows
     ]
     existing_paths = {r["path"] for r in deploy_manifest_rows}
-    for kind_flag, file_arg in (("boot", args.boot), ("rootfs", args.rootfs), ("bundle", args.bundle)):
+    for kind_flag, file_arg in (("boot", args.boot), ("rootfs", args.rootfs),
+                                ("bundle", args.bundle), ("sysupgrade", args.sysupgrade)):
         if not file_arg:
             continue
         fp = Path(file_arg)
@@ -268,12 +285,24 @@ def main() -> int:
             return 2
         boot_unsigned_sha = sha256(up)
         boot_unsigned_bytes = up.stat().st_size
-    flashable = bool(args.flashable or args.boot or args.rootfs or args.bundle)
+    audit_sha = None
+    if args.audit:
+        ap_path = Path(args.audit)
+        if not ap_path.is_absolute():
+            ap_path = ROOT / ap_path
+        if not ap_path.is_file():
+            print(f"release: missing --audit: {ap_path}", file=sys.stderr)
+            return 2
+        target_audit = out_dir / "v6-image-audit.json"
+        target_audit.write_bytes(ap_path.read_bytes())
+        audit_sha = sha256(target_audit)
+        rows.append((f"releases/{version}/v6-image-audit.json", target_audit.stat().st_size, audit_sha))
+    flashable = bool(args.flashable or args.boot or args.rootfs or args.bundle or args.sysupgrade)
     sums = "".join(f"{digest}  {rel}\n" for rel, _, digest in rows)
     (out_dir / "SHA256SUMS").write_text(sums, encoding="utf-8", newline="\n")
     manifest_hash = sha256(out_dir / "SHA256SUMS")
     manifest = {
-        "schema": "v5.release.v2",
+        "schema": "lg6151m.release.v1" if generation == "v6" else "v5.release.v2",
         "version": version,
         "tag": tag,
         "commit": commit,
@@ -283,8 +312,8 @@ def main() -> int:
         "signature": ("ssh-signed tag + manifest" if args.tag and sign else
                       "manifest signed; tag not created" if sign else
                       "unsigned tag" if args.tag else "unsigned; tag not created"),
-        "release_key": ({"scheme": "ssh-ed25519", "principal": RELEASE_PRINCIPAL,
-                         "namespace": RELEASE_NAMESPACE, "fingerprint": fingerprint}
+        "release_key": ({"scheme": "ssh-ed25519", "principal": rel_principal,
+                         "namespace": rel_namespace, "fingerprint": fingerprint}
                         if sign else None),
         "manifest_sha256": manifest_hash,
         "locks": lock_digests(),
@@ -294,6 +323,8 @@ def main() -> int:
         "deploy_artifacts": deploy_manifest_rows,
         "notes": args.notes or "Repository release; firmware images and raw evidence remain outside git.",
     }
+    if audit_sha is not None:
+        manifest["image_audit_sha256"] = audit_sha
     if boot_unsigned_sha is not None:
         manifest["boot_unsigned_sha256"] = boot_unsigned_sha
         manifest["boot_unsigned_bytes"] = boot_unsigned_bytes
@@ -302,7 +333,8 @@ def main() -> int:
     print(f"release: wrote {out_dir.relative_to(ROOT)} manifest sha256 {manifest_hash}")
     if sign:
         try:
-            signature = sign_manifest(out_dir / "manifest.json", signing_key, allowed_signers)
+            signature = sign_manifest(out_dir / "manifest.json", signing_key, allowed_signers,
+                                      principal=rel_principal, namespace=rel_namespace)
         except RuntimeError as exc:
             print(f"release: manifest signature failed: {exc}", file=sys.stderr)
             return 2

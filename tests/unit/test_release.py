@@ -165,6 +165,38 @@ class ReleaseTests(unittest.TestCase):
         self.assertIsNone(v5check.tag_problem(VERSION, root=self.repo))
         self.assertIsNone(v5check.manifest_problem(VERSION, root=self.repo))
 
+    def test_v6_release_cut_with_sysupgrade_and_audit(self):
+        v6_ver = "6.0.0-alpha.1"
+        (self.repo / "VERSION").write_text(v6_ver + "\n", encoding="utf-8")
+        (self.repo / "CHANGELOG.md").write_text(f"## [{v6_ver}] - 2026-12-12\n", encoding="utf-8")
+        (self.repo / "docs" / "releases" / f"v{v6_ver}.md").write_text(f"# Release {v6_ver}\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "v6 bump")
+        ext_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(ext_tmp.cleanup)
+        ext = Path(ext_tmp.name)
+        sysup = ext / "lg6151m-v6-sysupgrade.tar"
+        audit = ext / "v6-image-audit.json"
+        sysup.write_bytes(b"tarbytes")
+        audit.write_text('{"schema":"v6.image.audit.v1"}\n', encoding="utf-8")
+        k = ext / "lg6151m_release_ed25519"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(k)],
+                       check=True, capture_output=True)
+        pub = k.with_suffix(".pub").read_text(encoding="utf-8").strip()
+        signers = self.repo / "docs" / "reference" / "release_allowed_signers"
+        signers.parent.mkdir(parents=True, exist_ok=True)
+        signers.write_text(f"release@lg6151m,t@example.invalid {pub}\n", encoding="utf-8")
+        git(self.repo, "add", "docs/reference/release_allowed_signers")
+        git(self.repo, "commit", "-q", "-m", "v6 signers")
+        rc = self.cut("--version", v6_ver, "--sysupgrade", str(sysup), "--audit", str(audit),
+                      sign=True, key=k.with_suffix(".pub"), signers=signers)
+        self.assertEqual(rc, 0)
+        manifest = json.loads((self.repo / "releases" / v6_ver / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema"], "lg6151m.release.v1")
+        self.assertEqual(manifest["release_key"]["principal"], "release@lg6151m")
+        self.assertIn("image_audit_sha256", manifest)
+        self.assertTrue(any(d.get("kind") == "sysupgrade" for d in manifest["deploy_artifacts"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -108,6 +108,32 @@ class VerifyReleaseTests(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertIn("rebuild rootfs mismatch", err.getvalue())
 
+    def test_v6_release_manifest_auto_selects_lg6151m_identity(self):
+        v6_dir = self.dir / "v6"
+        v6_dir.mkdir()
+        pub = self.key.with_suffix(".pub").read_text(encoding="utf-8").strip()
+        v6_signers = v6_dir / "release_allowed_signers"
+        v6_signers.write_text("release@lg6151m " + pub + "\n", encoding="utf-8")
+        tar_art = v6_dir / "lg6151m-v6-sysupgrade.tar"
+        tar_art.write_bytes(b"v6tar")
+        v6_manifest = {
+            "schema": "lg6151m.release.v1",
+            "version": "6.0.0-alpha.1",
+            "commit": "def456",
+            "deploy_artifacts": [{"path": tar_art.name, "bytes": 5,
+                                  "sha256": hashlib.sha256(b"v6tar").hexdigest()}],
+        }
+        v6_manifest_path = v6_dir / "manifest.json"
+        v6_manifest_path.write_text(json.dumps(v6_manifest), encoding="utf-8")
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(self.key),
+                        "-n", "lg6151m-release", str(v6_manifest_path)],
+                       check=True, capture_output=True)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = vr.main(["--dir", str(v6_dir)])
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertIn("release@lg6151m", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
