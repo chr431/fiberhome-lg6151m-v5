@@ -33,9 +33,7 @@ DATA = {
     "hygiene": (),
     "keycheck": (
         "docs/reference/key-custody.md",
-        "rootfs/etc/v5/keys/update.pub",
-        "rootfs/etc/dropbear/authorized_keys",
-        "rootfs/root/.ssh/authorized_keys",
+        "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub",
     ),
     "v5check": (
         "VERSION",
@@ -45,8 +43,6 @@ DATA = {
         "sources.lock",
         "firmware.lock",
         "toolchain.lock",
-        "configs/kernel/generations.tsv",
-        "tools/build/kernel_identity.py",
     ),
 }
 
@@ -62,18 +58,12 @@ def venue(gate: str, root: Path) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, target)
     if gate == "keycheck":
-        # The three files whose shapes tier 1 parses: a well-formed 42-byte
-        # usign public key (the content is irrelevant, its length is not), two
-        # comment-only authorized_keys, and the custody page that must name
-        # every asset.
-        pub = root / "rootfs/etc/v5/keys/update.pub"
+        pub = root / "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub"
         pub.write_text("untrusted comment: test\n"
                        + base64.b64encode(b"\x02" * 42).decode() + "\n",
                        encoding="utf-8")
-        for rel in ("rootfs/etc/dropbear/authorized_keys", "rootfs/root/.ssh/authorized_keys"):
-            (root / rel).write_text("# no baked keys\n", encoding="utf-8")
         (root / "docs/reference/key-custody.md").write_text(
-            "rootfs/etc/v5/keys/update.pub docs/reference/release_allowed_signers\n"
+            "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub docs/reference/release_allowed_signers\n"
             "_local/keys/v5-update/update.key _local/keys/release_ed25519\n",
             encoding="utf-8")
     return root

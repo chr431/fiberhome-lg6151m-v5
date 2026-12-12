@@ -44,32 +44,32 @@ those timings, not from a captured trace (open item 3).
 ### 1. The server: 1.45 s, and none of it is I/O
 
 - The record on the box is `"algo":"pbkdf2-hmac-sha256","iterations":100000`
-  ([ADR-0027](../archive/adr/0027-gui-password.md), [cred.h](../../src/v5webd/cred.h#L31-L35)).
+  ([ADR-0027](../archive/adr/0027-gui-password.md), `src/v5webd/cred.h`).
 - `POST /api/v1/session` measured `real 1.45` s on the box. The path is short:
-  [api_login](../../src/v5webd/web_core.c#L1106-L1159) parses a 96-byte JSON
-  body, [v5web_login](../../src/v5webd/web_core.c#L613-L663) checks the throttle,
+  api_login (`src/v5webd/web_core.c`) parses a 96-byte JSON
+  body, v5web_login (`src/v5webd/web_core.c`) checks the throttle,
   calls `v5cred_verify`, mints a session in memory and formats the cookie.
 - Everything except the KDF is microseconds: one `stat` of the record, and only
-  on the two auth routes ([v5webd.c:6204-6210](../../src/v5webd/v5webd.c#L6204-L6210));
+  on the two auth routes (v5webd.c:6204-6210 (`src/v5webd/v5webd.c`));
   an 8-slot session scan; two `v5web_random_hex` calls; an in-memory string.
-- The KDF is [v5cred_hash_pw](../../src/v5webd/cred.c#L200-L233): 100000
+- The KDF is v5cred_hash_pw (`src/v5webd/cred.c`): 100000
   iterations of HMAC-SHA256 over a 32-byte message, in scalar C compiled with
-  `-std=c11 -Os -static` ([build_services.sh:14](../../tools/build/build_services.sh#L14)).
+  `-std=c11 -Os -static` (build_services.sh:14 (`tools/build/build_services.sh`)).
 
 ### 2. Why 1.45 s, when the box can do the same work in ~0.1 s
 
 - The block function is a straightforward scalar loop
-  ([cred.c:49-93](../../src/v5webd/cred.c#L49-L93)) and the finaliser pads **one
-  byte at a time** ([cred.c:124-138](../../src/v5webd/cred.c#L124-L138)), so every
+  (cred.c:49-93 (`src/v5webd/cred.c`)) and the finaliser pads **one
+  byte at a time** (cred.c:124-138 (`src/v5webd/cred.c`)), so every
   32-byte message pays ~50 `sha_update` calls before its single compression.
   Measured: 200000 compressions in 1.45 s = 7.25 us each, 8.8 MB/s of SHA-256.
 - The CPU has the instructions: `/proc/cpuinfo` lists `aes pmull sha1 sha2`, and
   `openssl version -a` reports `OPENSSL_armcap=0x3d`, which includes
   `ARMV8_SHA256`. The box's own `openssl speed sha256` reports `209913.79k` at
   16384 B (210 MB/s): the same 12.8 MB of compression is ~0.06 s at that rate.
-- OpenSSL is already in the binary: [build_services.sh:87-90](../../tools/build/build_services.sh#L87-L90)
+- OpenSSL is already in the binary: build_services.sh:87-90 (`tools/build/build_services.sh`)
   links `v5webd` with `-lssl -lcrypto` for the TLS listener (ADR-0028), and
-  [openssl_build.sh:51-58](../../tools/build/openssl_build.sh#L51-L58) configures
+  openssl_build.sh:51-58 (`tools/build/openssl_build.sh`) configures
   `linux-aarch64` with asm enabled (no `no-asm`), so the SHA-2 code path is the
   hardware one.
 - Measured through the same library: `openssl kdf ... PBKDF2` at the same
@@ -77,23 +77,23 @@ those timings, not from a captured trace (open item 3).
   expected 0.15-0.25 s (6-9x), with ~0.06 s as the compression floor and the
   HMAC/PBKDF2 per-call overhead setting the rest.
 - The derivation runs in the daemon's single thread: `v5web_handle` is called
-  synchronously from the poll loop ([v5webd.c:6231](../../src/v5webd/v5webd.c#L6231),
-  loop at [v5webd.c:7243](../../src/v5webd/v5webd.c#L7243)), so a sign-in stalls
+  synchronously from the poll loop (v5webd.c:6231 (`src/v5webd/v5webd.c`),
+  loop at v5webd.c:7243 (`src/v5webd/v5webd.c`)), so a sign-in stalls
   every other connection for its duration - already recorded as accepted in
   [gui-plane.md section 3](../reference/gui-plane.md#L151-L160).
 
 ### 3. The client: the forced refresh is always the one that gets dropped
 
-- The 1 s poll is armed once, at [app.js:503-507](../../rootfs/usr/share/v5web/app.js#L503-L507),
+- The 1 s poll is armed once, at app.js:503-507 (`rootfs/usr/share/v5web/app.js`),
   with no idea whether a session exists: on the login form it keeps issuing
   `GET /api/v1/snapshot`, takes a 401 and runs the 401 branch,
-  `snap = null; showLogin(true)` ([app.js:257-260](../../rootfs/usr/share/v5web/app.js#L257-L260))
+  `snap = null; showLogin(true)` (app.js:257-260 (`rootfs/usr/share/v5web/app.js`))
   - once a second, forever, while nobody is signed in.
 - The submit handler does not mark the UI busy
-  ([app.js:386-399](../../rootfs/usr/share/v5web/app.js#L386-L399)); `busy` is set
-  only inside `refresh` itself ([app.js:248-250](../../rootfs/usr/share/v5web/app.js#L248-L250)).
+  (app.js:386-399 (`rootfs/usr/share/v5web/app.js`)); `busy` is set
+  only inside `refresh` itself (app.js:248-250 (`rootfs/usr/share/v5web/app.js`)).
 - `refresh(force)` reads `force` when it decides what to mount
-  ([app.js:283](../../rootfs/usr/share/v5web/app.js#L283)) but **ignores it at the
+  (app.js:283 (`rootfs/usr/share/v5web/app.js`)) but **ignores it at the
   guard**: `if (busy) return;`. A forced refresh that arrives while any poll is
   in flight is dropped.
 - Why a poll is always in flight at that moment: the interval is 1 s and the KDF
@@ -136,21 +136,21 @@ path.
 
 | where | what | who calls it | bound | cost | verdict |
 |---|---|---|---|---|---|
-| [cred.c](../../src/v5webd/cred.c#L22-L233) | SHA-256 + HMAC + PBKDF2, a private copy | the sign-in KDF | 100000 iterations | 1.45 s | step 1 deletes it |
-| [v5hash.c](../../src/common/lg_hash.c#L1-L395) | MD5, SHA-1, SHA-256 + HMAC | only the plugin host's Lua API ([pluginv5.c](../../src/v5plugin/pluginv5.c#L654-L715)): `md5`, `sha1`, `sha256`, `hmac_md5`, `hmac_sha1`, `hmac_sha256` | 1 MiB a call ([pluginhost.h](../../src/v5plugin/pluginhost.h#L38)) | ~15-20 us a short string, ~120 ms a MiB (estimated from this page's 7.25 us per compression: same block code, same `-Os`) | keep in-tree, fix its padding |
-| [v5sha.c](../../src/v5sha/v5sha.c#L1-L36) | SHA-256 through AF_ALG | `v5slot`, `v5update` (~300 MB an apply) | - | 32 MiB in 0.29 s ([ADR-0025](../adr/0025-update-chain.md#L219-L220)) | already right |
-| [pluginbroker.c](../../src/v5uplink/pluginbroker.c#L1756) | `X509_digest(cert, EVP_sha256())` | the TLS certificate pin for a plugin | one certificate | OpenSSL | already right |
-| [S15netid](../../rootfs/etc/rc.d/S15netid#L65) | busybox `sha256sum` | the LAN MAC derivation, once a boot | ~40 bytes | microseconds | fine |
-| [v5update](../../rootfs/usr/sbin/v5update#L96-L116), [v5slot](../../rootfs/usr/sbin/v5slot#L107) | `v5sha256`, busybox only as the fallback | slot write, update | 300 MB | the fast path is the one that runs | fine - "slower, never failed" is deliberate |
+| `src/v5webd/cred.c` | SHA-256 + HMAC + PBKDF2, a private copy | the sign-in KDF | 100000 iterations | 1.45 s | step 1 deletes it |
+| [v5hash.c](../../src/common/lg_hash.c#L1-L395) | MD5, SHA-1, SHA-256 + HMAC | only the plugin host's Lua API (`src/v5plugin/pluginv5.c`): `md5`, `sha1`, `sha256`, `hmac_md5`, `hmac_sha1`, `hmac_sha256` | 1 MiB a call (`src/v5plugin/pluginhost.h`) | ~15-20 us a short string, ~120 ms a MiB (estimated from this page's 7.25 us per compression: same block code, same `-Os`) | keep in-tree, fix its padding |
+| `src/v5sha/v5sha.c` | SHA-256 through AF_ALG | `v5slot`, `v5update` (~300 MB an apply) | - | 32 MiB in 0.29 s ([ADR-0025](../adr/0025-update-chain.md#L219-L220)) | already right |
+| `src/v5uplink/pluginbroker.c` | `X509_digest(cert, EVP_sha256())` | the TLS certificate pin for a plugin | one certificate | OpenSSL | already right |
+| `rootfs/etc/rc.d/S15netid` | busybox `sha256sum` | the LAN MAC derivation, once a boot | ~40 bytes | microseconds | fine |
+| `rootfs/usr/sbin/v5update`, `rootfs/usr/sbin/v5slot` | `v5sha256`, busybox only as the fallback | slot write, update | 300 MB | the fast path is the one that runs | fine - "slower, never failed" is deliberate |
 
 **Why `v5hash.c` is not simply "cred.c again".** It exists for one process: the
 plugin host is the sandboxed one
 ([ADR-0054](../adr/0054-uplink-plugin-is-a-script-on-a-link.md#L73-L82)), in an
 empty network namespace under a seccomp allow-list whose only socket is the
 channel to the runner
-([pluginseccomp.c](../../src/v5uplink/pluginseccomp.c#L80)), so AF_ALG is
+(`src/v5uplink/pluginseccomp.c`), so AF_ALG is
 unreachable there - and the binary links no crypto library
-([build_net.sh](../../tools/build/build_net.sh#L62-L68)). It is also not on a
+(`tools/build/build_net.sh`). It is also not on a
 system path: the image ships no plugin at all (they arrive under
 `/data/v5/plugins`, [ADR-0054](../adr/0054-uplink-plugin-is-a-script-on-a-link.md#L66-L68)),
 the cap is 1 MiB, and a plugin's typical input is a challenge string.
@@ -162,7 +162,7 @@ same trade-off as before, but the answer is different: linking OpenSSL into the
 sandbox would put a large library and its attack surface inside the process that
 is meant to hold nothing, to speed up a path no shipped plugin uses. The second
 is a plain defect with no trade-off, and the published vectors in
-[test_v5hash.c](../../tests/unit/c/test_v5hash.c) hold it either way.
+`tests/unit/c/test_v5hash.c` hold it either way.
 
 ## Conclusion
 
@@ -187,22 +187,22 @@ iteration count or the throttle.
 
 ### Step 1 - server: the KDF comes from the library the image already links
 
-- Replace the body of [v5cred_hash_pw](../../src/v5webd/cred.c#L200-L233) with
+- Replace the body of v5cred_hash_pw (`src/v5webd/cred.c`) with
   `PKCS5_PBKDF2_HMAC(pw, (int)len, salt, (int)salt_len, (int)iterations,
   EVP_sha256(), out, V5CRED_HASH_BYTES)`. If it does not return 1, zero the
   output and return: a KDF failure must fail closed (the constant-time compare
   then rejects), never produce a hash that matches.
 - Delete the now-dead in-tree crypto: `sha_block`, `sha_init`, `sha_update`,
   `sha_final`, `hmac_key`, `hmac_run`, and the exported `v5cred_sha256` with its
-  declaration ([cred.h:70](../../src/v5webd/cred.h#L70)). Its only callers are
+  declaration (cred.h:70 (`src/v5webd/cred.h`)). Its only callers are
   the deleted code and the SHA-256 known-answer tests
-  ([test_cred.c:36-48](../../tests/unit/c/test_cred.c#L36-L48)); the PBKDF2
+  (`tests/unit/c/test_cred.c:36-48`); the PBKDF2
   vectors that pin the chain stay
-  ([test_cred.c:86-96](../../tests/unit/c/test_cred.c#L86-L96)).
+  (`tests/unit/c/test_cred.c:86-96`).
 - `#include <openssl/evp.h>` in `cred.c`. The device build already links
   `-lssl -lcrypto`; the host builds that compile `cred.c` need `-lcrypto` on two
-  lines of [run_webd_tests.sh:29-34](../../tests/unit/c/run_webd_tests.sh#L29-L34).
-  The TLS unit ([lines 36-40](../../tests/unit/c/run_webd_tests.sh#L36-L40)) and
+  lines of `tests/unit/c/run_webd_tests.sh:29-34`.
+  The TLS unit (`tests/unit/c/run_webd_tests.sh:36-40`) and
   the socket suite's `WebdBuild`
   ([_c_suite.py:80-82](../../tests/unit/_c_suite.py#L80-L82)) already require the
   host crypto stack, so this adds no new venue requirement - only says it out
@@ -219,7 +219,7 @@ iteration count or the throttle.
   the 56-byte boundary **in one call** (the boundary moves to 120 when the message
   ends past 56, and the block is compressed on the way), then the 8-byte length.
   No API change, no dependency, and the vectors in
-  [test_v5hash.c](../../tests/unit/c/test_v5hash.c) hold it.
+  `tests/unit/c/test_v5hash.c` hold it.
 - Do **not** link OpenSSL into `v5plugin` this round: it buys speed on a path no
   shipped plugin uses and widens the sandbox. If a plugin ever needs to hash
   megabytes, the request belongs on the broker side (which already links OpenSSL
@@ -272,7 +272,7 @@ iteration count or the throttle.
 - [gui-plane.md section 3](../reference/gui-plane.md#L151-L160) owns the cost
   table and the DoS arithmetic: the new figure, and the CPU budget the throttle
   now spends.
-- [cred.h:31-35](../../src/v5webd/cred.h#L31-L35): the "1.47 s" comment.
+- cred.h:31-35 (`src/v5webd/cred.h`): the "1.47 s" comment.
 - [CHANGELOG.md](../../CHANGELOG.md) under `[Unreleased]`: a sign-in the operator
   can feel is a user-noticeable change, and the repo's rule is one entry for it.
 
@@ -297,7 +297,7 @@ iteration count or the throttle.
 3. Capture one browser Performance trace of a sign-in to replace the derived
    phase distribution with a measured one - cheap, the page already exposes an
    instrument() hook through `?selftest`
-   ([app.js:508-514](../../rootfs/usr/share/v5web/app.js#L508-L514)).
+   (app.js:508-514 (`rootfs/usr/share/v5web/app.js`)).
 4. Whether to raise the count now that it is ~7x cheaper: an ADR-0027 decision,
    deliberately not folded into a latency fix.
 5. `v5hash`'s block function stays scalar: measure a plugin's real hashing volume

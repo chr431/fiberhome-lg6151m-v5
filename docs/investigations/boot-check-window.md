@@ -27,7 +27,7 @@ gateway and the seconds it took. `V5_MODEM_WAIT` is the window in seconds
 Two things the first hardware boot of that change taught (alpha.23.dev.1,
 2026-11-16):
 
-* **The wrapper cut the answer off.** [`S30modem`](../../rootfs/etc/rc.d/S30modem)
+* **The wrapper cut the answer off.** `rootfs/etc/rc.d/S30modem`
   ran the script under a flat `timeout 120`, which is shorter than the window
   it wraps: the window printed four rounds and was killed before it named its
   conclusion. The budget is derived now (`V5_MODEM_WAIT` + 60 s) and a budget

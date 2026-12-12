@@ -259,7 +259,7 @@ reboots. What it is kept as is section 10's.
 2. **`http` and `https` only.** Userinfo, another scheme or a fragment is
    `http_refused`.
 3. **Any destination but these.** Every address of the box; every subnet of
-   the network model ([net.json](../../configs/net/net.json)): the LAN, the
+   the network model (`configs/net/net.json`): the LAN, the
    guest bridge and the USB management link; the bearer's subnet; and
    `0.0.0.0/8`, broadcast, link-local, loopback and multicast. The rule is
    read from the model, not copied into the runner. The link's gateway and
@@ -393,11 +393,11 @@ return v5.plan{ ttl_s = cfg.session_ttl_s }
 
 | the claim | its state | where |
 |---|---|---|
-| the kernel has namespaces, cgroups and seccomp | in the tree | [10-base.conf](../../configs/kernel/fragments/10-base.conf) |
+| the kernel has namespaces, cgroups and seccomp | in the tree | `configs/kernel/fragments/10-base.conf` |
 | the image has one interpreter and no unprivileged account | in the tree | the BusyBox fragment, `passwd` |
 | a Lua 5.4.9 probe - the interpreter and six libraries, no `v5` table - is 268,608 B, 111,688 B under xz | measured 2026-12-04 | (local workstation capture) |
 | `v5webd`, with the same OpenSSL, is 6,623,040 B | measured, alpha.33 | its release notes |
-| the web bundle is 235,514 B in 26 files, of a 262,144 B budget | in the tree | [webcheck](../../tools/check/webcheck.py) |
+| the web bundle is 235,514 B in 26 files, of a 262,144 B budget | in the tree | webcheck (`tools/check/webcheck.py`) |
 | what 50 million interpreter steps cost on the box | **not measured** | the host's own round |
 | whether 32 MiB of address space is room enough for the host | **not measured** | the host's own round |
 | `v5uplink`'s size with OpenSSL | **not measured** | the broker's round |

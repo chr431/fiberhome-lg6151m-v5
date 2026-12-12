@@ -70,7 +70,7 @@ or not at all - a `/data` that cannot hold it must not stop the box going down
 - and then unmounts, as the line once did itself. `S05v5logd` consumes the
 marker on the next boot: a boot that finds none, and no other word, says it
 followed a panic, a reset, a power cut or a forced reboot
-([logging](logging.md), [test_shutdown_marker.py](../../tests/unit/test_shutdown_marker.py)).
+([logging](logging.md), `tests/unit/test_shutdown_marker.py`).
 
 The forced paths do not pass init and never run it: `v5update`, the Reset
 key's daemon (`v5keyd`), `v5trial`, the panic budget and a GUI reboot call

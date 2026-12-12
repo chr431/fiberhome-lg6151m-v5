@@ -4,7 +4,7 @@
 > p25/p26/p1 write. The signature that makes LK accept a p25 image is still an
 > attended step: [boot-image-signing.md](../reference/boot-image-signing.md).
 
-[`tools/build/image_build.py`](../../tools/build/image_build.py) owns the order
+`tools/build/image_build.py` owns the order
 in which an image is built. It does not re-implement a stage: each one calls
 the script that already owns its contract, with an explicit environment, and
 records the command and the hash of what it produced. Before anything runs it
@@ -40,15 +40,15 @@ checked, and it writes nothing. Use it first on a new workstation.
 | stage | runs | needs | output |
 |---|---|---|---|
 | `sbom` | `tools/build/sbom.py` | locks | `sbom.spdx.json`, its digest recorded in `/etc/v5-release` |
-| `hostapd` | [`tools/build/hostapd_build.py`](../../tools/build/hostapd_build.py) | a hostap.git checkout + the OpenWrt patch series/extras | `usr/sbin/hostapd.mlo`, proved against the pin |
+| `hostapd` | `tools/build/hostapd_build.py` | a hostap.git checkout + the OpenWrt patch series/extras | `usr/sbin/hostapd.mlo`, proved against the pin |
 | `kernel` | `config_merge.py` + `kernel_build.sh` | a generation tree (`kernel_generation.py prepare`) and `--gen` | `Image`, board DTB, `kernel-<profile>.config`, `kernel-build.json` |
 | `wifi-modules` | `wifi_module_build.py` | the `kernel` stage's tree and `--kbuild` | the five `.ko` the overlay ships |
-| `pmic-modules` | [`pmic_overlay.py`](../../tools/build/pmic_overlay.py) | the `kernel` stage's `--kbuild` and `--gen`: a build directory that built the generation's `Image` | `<out>/pmic-overlay`: the SPMI controller and the POWER key's driver |
+| `pmic-modules` | `tools/build/pmic_overlay.py` | the `kernel` stage's `--kbuild` and `--gen`: a build directory that built the generation's `Image` | `<out>/pmic-overlay`: the SPMI controller and the POWER key's driver |
 | `services` | `build_services.sh`, `build_net.sh`, `build_modem.sh` | the musl cross toolchain, the OpenSSL sysroot | `<out>/bin` |
 | `wifi-overlay` | `wifi_overlay.py` | the pinned hostapd/nft/modules/firmware/regdb under `_local/build` | `<out>/wifi-overlay` |
 | `rootfs` | `rootfs_release.py` | a base squashfs or tree, the two directories above | the p26 image and its report |
 | `boot` | `bootimg.py` | the `kernel` stage's Image and DTB | `boot-<gen>-unsigned.img` |
-| `update-kernel` | [`tools/build/update_image_build.sh`](../../tools/build/update_image_build.sh) | the same Image, DTB and merged config, plus the initramfs inputs | `out/release/update-image/boot-update-unsigned.img` + `update-image.json` (which config, which DTB, which generation) |
+| `update-kernel` | `tools/build/update_image_build.sh` | the same Image, DTB and merged config, plus the initramfs inputs | `out/release/update-image/boot-update-unsigned.img` + `update-image.json` (which config, which DTB, which generation) |
 | `bundle` | `update_bundle.py create` | the **signed** p25 and update-kernel images, the p26 image | `update-<version>.v5u` |
 
 Only the four default stages run unless named:
@@ -149,7 +149,7 @@ and `--extras` accept an already-derived pair (the lab keeps one under
 Measured 2026-11-21, from `git archive HEAD` of the pinned commit rather than
 the dirty working tree: 148 patches applied, 37 dropped by the documented rule,
 and the result **1,232,488 B / `4d2180ce1d54dd00f1787a52c84c6adcabf3d9e2434030abf8c4c8ee2b7a5a1c`**
-- byte-identical to what [`wifi_overlay.py`](../../tools/build/wifi_overlay.py)
+- byte-identical to what `tools/build/wifi_overlay.py`
 pins and what the alpha.35 image carries. A rebuild that does not reproduce
 that pin fails; re-pinning is a device-level decision, not a build-time one.
 

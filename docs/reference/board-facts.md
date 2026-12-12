@@ -73,7 +73,7 @@ the boot starts with TRY_A above 3.** The increment happens at boot start, so
 an image that never clears the byte loses the slot after a handful of reboots
 - which is exactly what happened.
 
-The handshake is [S98v5boot](../../rootfs/etc/rc.d/S98v5boot): the last service
+The handshake is `rootfs/etc/rc.d/S98v5boot`: the last service
 in `rcS` rewrites the ten bytes at p1 offset 2060 with slot A active and
 TRY_A = 0, then reads them back. It runs only when the four-fold p26 gate holds
 (the same conditions [p26_gate.py](../../tools/devkit/p26_gate.py) verifies on

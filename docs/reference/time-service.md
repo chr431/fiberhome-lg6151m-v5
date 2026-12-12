@@ -11,11 +11,11 @@
 ## 1. Shape
 
 `v5timed` is a supervised resident SNTP client
-([manifest](../../rootfs/etc/v5/services/v5timed.svc)), pure decision core
-in [time_core.h](../../src/v5timed/time_core.h) (host-tested,
+(manifest (`rootfs/etc/v5/services/v5timed.svc`)), pure decision core
+in `src/v5timed/time_core.h` (host-tested,
 [run_hw_surface_tests.sh](../../tests/unit/c/run_hw_surface_tests.sh)),
 server list installed to `/etc/v5/time/servers.conf` from
-[configs/time/servers.conf](../../configs/time/servers.conf) (public
+`configs/time/servers.conf` (public
 stratum-2 pools, round-robin, order is preference not dependency; nothing
 private may ever appear there - the leak gate reads this file's owner).
 

@@ -89,7 +89,7 @@ The bus was brought up and the table was read back; both are tracked:
   matches `mediatek,mt6990-spmi` (mt8195 tables, cross-checked against the
   vendor kernel's own) and resolves the PMIF clocks individually, because this
   tree has no provider for the VLP clock names.
-- [configs/kernel/fragments/40-modem.conf](../../configs/kernel/fragments/40-modem.conf)
+- `configs/kernel/fragments/40-modem.conf`
   enables `CONFIG_SPMI=m` and `CONFIG_SPMI_MTK_PMIF=m`, so nothing has to be
   flashed to try it.
 - [src/v5pmic](../../src/lg6151m-pmic/README.md) is the read-only probe that prints

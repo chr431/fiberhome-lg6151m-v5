@@ -37,7 +37,7 @@ accident:
 
 One budget, one owner, two enforcement points, one gate.
 
-- **The budget** is [`configs/storage/classes.tsv`](../../configs/storage/classes.tsv):
+- **The budget** is `configs/storage/classes.tsv`:
   a reserve, a ceiling for `/data/v5`, the partition size, and one row per
   writer class with a cap, a keep count and an eviction order. The numbers are
   owned by [storage-budget.md](../reference/storage-budget.md); this ADR owns
@@ -54,7 +54,7 @@ One budget, one owner, two enforcement points, one gate.
   The claim evicts inside the class first and refuses when it cannot; the
   `--path` also pins the new file so the next pass cannot delete what was just
   written.
-- **The gate** is [`storagecheck.py`](../../tools/check/storagecheck.py), part of
+- **The gate** is `tools/check/storagecheck.py`, part of
   `make check`: the caps must sum inside the ceiling, the ceiling plus the
   reserve must fit the partition, every class must yield or be counted, and
   **every `/data/v5/<path>` that tracked code names must be a class or an
@@ -94,7 +94,7 @@ Two safety rules are part of the decision, not implementation detail:
   nobody watching and its output went to a supervisor that keeps only the exit
   status, so a deletion could only be discovered by finding a file gone. The
   pass now appends each decision to `/data/v5/logs/v5disk.log`
-  ([journal.h](../../src/v5disk/journal.h)), bounded at 256 KiB with one rotated
+  (`src/v5disk/journal.h`), bounded at 256 KiB with one rotated
   predecessor so the record cannot become the growth problem it reports.
 
 ## Consequences

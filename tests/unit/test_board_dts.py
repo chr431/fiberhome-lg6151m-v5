@@ -30,9 +30,9 @@ DTS_PATCHES = (
     "0012-dts-lg6151m-pwm-leds-compatible.patch",
 )
 DTS_HEADER = "+++ b/" + SUBPATH.as_posix()
-# The file g26 is built from: the tracked base (with root=/dev/mmcblk0p24
-# placeholder for dual-slot A/B, ADR-0050) + the two DT patches.
-AS_BUILT = "fa2bf10d49a4e1c5077aea4172f5628f5c5aedc32d7b9a55c212957424178832"
+# The file V6 builds from: the converged tracked base (with root=/dev/mmcblk0p24
+# placeholder for dual-slot A/B, ADR-0050, ADR-0065) + the two DT patches.
+AS_BUILT = "b72913d2874716370149086d7ab85a0d62a2e0387e8cb40f9961f35cc759ecc8"
 
 
 def dts_hash(data: bytes) -> str:

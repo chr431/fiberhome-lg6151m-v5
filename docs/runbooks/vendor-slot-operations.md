@@ -3,7 +3,7 @@
 > **Scope note (2026-12-02, [ADR-0050](../adr/0050-dual-v5-ab-slots.md)):**
 > Since `alpha.42`, Slot B (`p38`/`p39`) runs a **symmetric Golden V5 image**
 > by default rather than stock vendor firmware, and live slot switching is handled
-> by [`v5slot`](../../rootfs/usr/sbin/v5slot) over SSH. This runbook now applies
+> by `rootfs/usr/sbin/v5slot` over SSH. This runbook now applies
 > **only when temporarily flashing and booting the archived stock vendor backup**
 > for vendor forensics (`v5slot write-inactive --allow-vendor-forensics`).
 

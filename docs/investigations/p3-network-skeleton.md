@@ -249,7 +249,7 @@ TCP as well as UDP because a truncated answer is retried over TCP; `dhcpv6`
 because a SLAAC pool still answers a stateless DHCPv6 Information-request with
 the DNS option it was configured with, and advertising that option while
 dropping the port is the same defect one family over.
-[test_p3net.py](../../tests/unit/test_p3net.py) now ties the two models
+`tests/unit/test_p3net.py` now ties the two models
 together - every resolver a pool advertises must be an address the box owns,
 and the zone carrying that interface must accept the service the advertisement
 implies - which is a rule neither model could state alone.

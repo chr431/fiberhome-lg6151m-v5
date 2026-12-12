@@ -52,7 +52,7 @@ From the first sample (`12:37:16Z`) to `14:58:51Z` - 29 consecutive samples -
 the bearer held an address (`10.99.22.2/30`) and reported `data_if_up=1`.
 
 Under `ethernet_preferred` the arbiter keeps the bearer's route at the standby
-metric (`BEARER_STANDBY_METRIC`, [`v5netd.c`](../../src/v5netd/v5netd.c)), so
+metric (`BEARER_STANDBY_METRIC`, `src/v5netd/v5netd.c`), so
 that losing the wire is a metric change rather than a re-dial. It was not
 there. The operator's SIM swap at 23:02 forced a fresh dial
 (`redial trigger=sim-return`), and the route appeared at metric 1000 `onlink`

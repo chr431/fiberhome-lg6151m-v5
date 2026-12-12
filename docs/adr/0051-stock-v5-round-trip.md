@@ -58,7 +58,7 @@
 
 **Do not guess stock's LAN IP.** `/data/config/network` may say `192.168.1.1` while stock actually comes up on `192.168.8.1` via DHCP. `trigger` uses `stock_web.discover_hosts()` to read default gateways across all PC NICs plus `--host` / `--stock-host`.
 
-**Comparison with earlier single-reboot notes.** Initially deferred on 2026-12-03 until upgrade activation was proved; verified on hardware on 2026-12-08 with [`v5slot`](../../rootfs/usr/sbin/v5slot) `--uncommitted` (writing `SUCCESS=0x00`, unlike WPS long-press which writes `SUCCESS=0x01` and would strand the box in a mixed slot state).
+**Comparison with earlier single-reboot notes.** Initially deferred on 2026-12-03 until upgrade activation was proved; verified on hardware on 2026-12-08 with `rootfs/usr/sbin/v5slot` `--uncommitted` (writing `SUCCESS=0x00`, unlike WPS long-press which writes `SUCCESS=0x01` and would strand the box in a mixed slot state).
 
 ### 3. Serial Fallback: Write All Four Slot Partitions to Stock
 

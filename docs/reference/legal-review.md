@@ -74,7 +74,7 @@ recorded kernel generation.
 ## 3. Firmware, vendor userspace and calibration
 
 This is the section the release tooling cites
-([rootfs_release.py](../../tools/build/rootfs_release.py) line 38), so its
+(`tools/build/rootfs_release.py` line 38), so its
 conclusion is unchanged and is restated first:
 
 > **A release artifact excludes vendor userspace and vendor firmware.** No
@@ -354,3 +354,13 @@ ships in the image, the signer is independent, and dropbear is built from a
 pinned release. The remaining risks - patents, export, EULA, inbound
 contributions - are the accepted ones in section 10. Re-run this review at the
 release candidate, with the SBOM diff attached to the release record.
+
+## 12. V6 OpenWrt base tree and clean mirror (ADR-0066 / ADR-0068)
+
+For V6, `openwrt-mt6990` is prepared and published as a clean public mirror
+with the exclusion list from [ADR-0066](../adr/0066-base-tree-pin-and-declarative-overlay.md)
+decision 3 (`lg6851f_sign_tool/`, `private-key.pem`, `public-key.pem`, and
+`*成功包*`) stripped prior to redistribution (`ADR-0068` decision 4). The base
+pin and tree hash are enforced by `tools/check/v6_pin_check.py` and
+`openwrt/scripts/v6_prepare_tree.sh` (`--from-zero` / `--verify`), and V6
+image license inventories are checked by `tools/build/v6_image_audit.py`.

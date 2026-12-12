@@ -62,10 +62,10 @@ class DiscoveryTests(unittest.TestCase):
         discovered, and no exempt entry is stale - each names a source the
         gate would otherwise compile, and carries its reason."""
         found = set(compile_check.discover(ROOT))
-        for rel in ("src/v5super/v5super_core.c", "src/v5state/v5state_core.c",
-                    "src/v5health/v5health_core.c", "src/v5ctl/v5ctl.c",
-                    "src/v5logd/v5logd.c", "src/v5nft/v5nft.c",
-                    "src/v5wifi/v5wifid.c", "src/v5wan/v5wan.c"):
+        for rel in ("src/lg6151m-fan/lg6151m-fan.c", "src/lg6151m-hwmon/lg6151m-hwmon.c",
+                    "src/lg6151m-led/lg6151m-led.c", "src/lg6151m-keyd/lg6151m-keyd.c",
+                    "src/lg6151m-modemd/lg6151m-modemd.c", "src/lg6151m-mdboot/lg6151m-mdboot.c",
+                    "src/lg6151m-mdfs/lg6151m-mdfs.c", "src/lg6151m-rpcd/lg6151m-rpcd.c"):
             with self.subTest(case="the audit's unit %s" % rel):
                 self.assertIn(rel, found)
         for rel, reason in compile_check.KERNEL_MODULE_SOURCES.items():

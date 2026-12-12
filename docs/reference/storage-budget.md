@@ -1,9 +1,9 @@
 # The /data storage budget: what is capped, who enforces it, and how often
 
 > **One sentence:** every writer under `/data/v5` has a class with a cap in
-> [configs/storage/classes.tsv](../../configs/storage/classes.tsv);
-> [v5disk](../../src/v5disk/v5disk.c) enforces it at boot and refuses a write
-> that would break it; [storagecheck.py](../../tools/check/storagecheck.py)
+> `configs/storage/classes.tsv`;
+> v5disk (`src/v5disk/v5disk.c`) enforces it at boot and refuses a write
+> that would break it; `tools/check/storagecheck.py`
 > fails the build when a writer, or the arithmetic, escapes the table. The
 > decision is [ADR-0017](../adr/0017-storage-budget.md).
 
@@ -11,9 +11,9 @@
 
 | Fact | Owner |
 |---|---|
-| The cap, keep count and eviction order of each class | [configs/storage/classes.tsv](../../configs/storage/classes.tsv) (this page explains them) |
+| The cap, keep count and eviction order of each class | `configs/storage/classes.tsv` (this page explains them) |
 | The reserve, the ceiling and the partition size | same file, first three lines |
-| What deletes, and in which order | [src/v5disk/storage_core.c](../../src/v5disk/storage_core.c) |
+| What deletes, and in which order | `src/v5disk/storage_core.c` |
 | The decision and its rejected alternatives | [ADR-0017](../adr/0017-storage-budget.md) |
 | The free-space fact a client sees | `v5health` (`health.disk`, `health.free_bytes`) |
 

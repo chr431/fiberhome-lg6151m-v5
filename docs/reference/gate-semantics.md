@@ -59,6 +59,12 @@ this page is where that phrase's consequence is stated once.
   `docs/releases`, `docs/investigations` and `docs/adr` (dated history). A
   claim phrased outside the verb set is invisible - that is how the kernel
   generation in `project-state.md` drifted for a week.
+- **`linkcheck` does not judge a dead target inside `docs/archive/`.** A
+  retired record links the tree it was written against - branch `release/5.0`
+  for a V5 document - so on `main` those links are dead by construction and
+  [charter](../charter.md) 3.5 freezes the file; the run counts what it left
+  unjudged. An absolute path, a line-number reference and a link into `_local/`
+  are still refused there.
 - **`checklist` evidence** checks that the cited path exists and is not
   superseded. It does not open the document to see whether it supports the row.
 - **`V5_PARITY_MATRIX.md`** columns 2-9 are parsed for `id` and `klass` only;

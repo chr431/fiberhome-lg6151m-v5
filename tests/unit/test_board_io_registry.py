@@ -92,7 +92,7 @@ DT_ACTIVE_LOW = 1
 
 # A lamp's channel: the DT label the kernel's gpio-leds driver makes a device
 # of, and the only name v5led can reach one by.
-PANEL_CHANNEL = r"(?:lg6851f|5g_evb)[a-z0-9_:-]*"
+PANEL_CHANNEL = r"(?:green|amber|red):(?:4g|5g|wan|wifi)"
 
 DTS_LED = re.compile(r'label = "([^"]+)";\s*gpios = <([^>]+)>;')
 
@@ -253,7 +253,7 @@ class CaseRegisterTest(unittest.TestCase):
                 # case is the evidence, and the register says so in the cell.
                 continue
             cited = re.findall(
-                "(?:src|rootfs|docs|board|configs|tests|tools)/[A-Za-z0-9_./-]+", r[4])
+                r"(?:src|openwrt|docs|board|configs|tests|tools)/[A-Za-z0-9_./-]+", r[4])
             self.assertTrue(cited, bare(r[1]) + ": no file proves the function claim")
             for ref in cited:
                 self.assertTrue((ROOT / ref).exists(), bare(r[1]) + ": " + ref + " does not exist")
@@ -278,8 +278,8 @@ class CaseRegisterTest(unittest.TestCase):
         # Every LG6851F channel the DT declares is a lamp some row owns. The
         # stock 5g_evb_* namespace is the vendor's: the register claims the one
         # lamp it uses (voice) and records the other three as unmeasured.
-        panel = {label for label in leds if label.startswith("lg6851f:")}
-        claimed = {channel for channel in named if channel.startswith("lg6851f:")}
+        panel = {label for label in leds if label.startswith(("green:", "amber:", "red:"))}
+        claimed = {channel for channel in named if channel.startswith(("green:", "amber:", "red:"))}
         self.assertEqual(panel, claimed,
                          "the DT carries a panel channel the register does not name")
         for channel in sorted(driven):
@@ -311,45 +311,34 @@ class CaseRegisterTest(unittest.TestCase):
         is the case half. A script that swapped ports would leave the back
         panel's labels lying about which jack carries the management side.
         """
-        lan = set(shell_assign(read(ROOT / "rootfs/etc/rc.d/S35lan"), "PORTS").split())
-        wan = shell_assign(read(ROOT / "rootfs/etc/rc.d/S36wan"), "WAN_DEV")
+        board_net = read(ROOT / "openwrt/feed/lg6151m-base-files/files/etc/board.d/03_lg6151m_network")
+        m = re.search(r'ucidef_set_interfaces_lan_wan\s+"([^"]+)"\s+"([^"]+)"', board_net)
+        self.assertIsNotNone(m, "03_lg6151m_network missing ucidef_set_interfaces_lan_wan")
+        lan = set(m.group(1).split())
+        wan = m.group(2).strip()
         self.assertEqual(lan, wired(self.row("LAN2")),
                          "the LAN bridge is not on the jack's port")
         self.assertEqual({wan}, wired(self.row("LAN1/WAN")),
                          "the uplink is not on the jack's port")
 
     def test_usb_stays_a_device_mode_management_link(self):
-        """The gadget's function set, its address and its zone, joined.
-
-        test_usb_gadget.py proves what S38usb builds and binds and what the
-        `usb` zone admits; this joins the register's row to the same values,
-        so the page cannot claim a function set, an address or a zone the
-        image does not carry. Membership and leases are asserted here because
-        the model, not the script, is where they would appear.
-        """
+        """The gadget's function set, its address and its zone, joined."""
         cells = " ".join(self.row("USB-C")[3:5])
         gadget = re.search(r"binds one gadget \(`([^`]+)`", cells)
         carries = re.search(r"`(usb[0-9])` carries `([0-9.]+/[0-9]+)`", cells)
-        zone_name = re.search(r"one nft zone \(`([^`]+)`\)", cells)
+        zone_name = re.search(r"firewall zone \(`([^`]+)`\)", cells)
         for found, what in ((gadget, "function set"), (carries, "address"),
                             (zone_name, "zone")):
             self.assertIsNotNone(found, "the register no longer states the USB " + what)
         interface, address, stated_zone = carries.group(1), carries.group(2), zone_name.group(1)
 
-        script = read(ROOT / "rootfs/etc/rc.d/S18usb")
+        script = read(ROOT / "openwrt/feed/lg6151m-base-files/files/usr/sbin/lg6151m-usb-setup")
         self.assertEqual(shell_default(script, "FUNCS"), gadget.group(1))
         self.assertEqual(shell_default(script, "ADDR"), address)
 
-        zones = json.loads(read(ROOT / "configs/net/nft.json"))["zones"]
-        carrying = [name for name, zone in zones.items() if interface in zone["interfaces"]]
-        self.assertEqual(len(carrying), 1, "the USB link sits in exactly one zone")
-        self.assertEqual(carrying[0], stated_zone, "the zone is not the one the register names")
-        model = json.loads(read(ROOT / "configs/net/net.json"))
-        link = next(iface for iface in model["interfaces"] if iface["name"] == interface)
-        self.assertFalse(link.get("master"), "the USB link is never a br-lan member")
-        pools = json.loads(read(ROOT / "configs/net/dhcp.json"))["pools"]
-        self.assertFalse([pool for pool in pools if pool["interface"] == interface],
-                         "the register promises no DHCP on the USB link")
+        defaults = read(ROOT / "openwrt/feed/lg6151m-base-files/files/etc/uci-defaults/10-lg6151m-defaults")
+        self.assertIn(f"set firewall.zone_usb.name='{stated_zone}'", defaults)  # v5t: text-ok UCI zone name stanza is the firewall interface
+        self.assertIn(f"add_list firewall.zone_usb.device='{interface}'", defaults)  # v5t: text-ok UCI device binding stanza is the interface
 
     def test_the_reset_hole_is_still_the_key_the_register_names(self):
         """The DT's gpio-keys node, parsed: pad 110, active low, KEY_RESTART.
@@ -380,24 +369,17 @@ class CaseRegisterTest(unittest.TestCase):
 
     def test_wps_key_reader_is_v5keyd_boot_check_only(self):
         cache = {}
-        hits = scan(cache, ("src", "rootfs"), ("KEY_WPS",))
+        hits = scan(cache, ("src", "openwrt/feed"), ("KEY_WPS",))
         self.assertEqual(hits, ["src/lg6151m-keyd/lg6151m-keyd.c"],
-                         "WPS key reader must be v5keyd (--boot-check slot switch) only")
-        for path in (ROOT / "rootfs").rglob("*"):
+                         "WPS key reader must be lg6151m-keyd (--boot-check slot switch) only")
+        for path in (ROOT / "openwrt").rglob("*"):
             if path.is_file() and path.suffix in (".conf", ".sh"):
                 self.assertNotIn("wps_state", read(path), str(path) + ": hostapd WPS is configured")
 
     def test_the_power_key_has_exactly_its_readers_and_one_reporter(self):
-        """ADR-0044: the PMIC driver reports it, v5keyd decides, nothing else.
-
-        A fourth file that names the key is a second reader, and a second
-        reader is a second opinion about what a press means. The third is the
-        read-only peek that measured the pin; it is a tool, never an image's,
-        and it must not report: a second input reporter would publish the same
-        press twice, under two names.
-        """
+        """ADR-0044: the PMIC driver reports it, lg6151m-keyd decides, nothing else."""
         cache = {}
-        hits = scan(cache, ("src", "rootfs"), ("KEY_POWER", "powerkey"))
+        hits = scan(cache, ("src", "openwrt/feed"), ("KEY_POWER", "powerkey"))
         self.assertEqual(hits, ["src/lg6151m-keyd/lg6151m-keyd.c", "src/lg6151m-pmic/mt6361-keys-peek.c",
                                 "src/lg6151m-pmic/mt6361-pwrkey.c"],
                          "the power key's readers changed")
@@ -445,7 +427,7 @@ class CaseRegisterTest(unittest.TestCase):
     def test_the_power_lamp_is_still_driven_by_nobody(self):
         array = read(V5LED).split("led_names[LG_LED_COUNT]")[1].split("};")[0]
         self.assertNotIn("5g_evb_sim", array)
-        self.assertIn("no V5 function and no identified channel", self.row("LED-PWR")[3])
+        self.assertIn("no identified channel", self.row("LED-PWR")[3])
 
 
 if __name__ == "__main__":

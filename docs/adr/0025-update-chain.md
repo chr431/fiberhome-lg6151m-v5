@@ -54,7 +54,7 @@ pair with anti-rollback. Three hard constraints shape the only safe design:
   job, `dd` the new rootfs to p26 **first** (an interrupted p26 write simply
   boots phase 2 again - it is idempotent), then the new boot image to p25,
   verify both by hash over exactly their extents, clear LK's TRY_A the same
-  ten-byte way [S98v5boot](../../rootfs/etc/rc.d/S98v5boot) does, mark the
+  ten-byte way `rootfs/etc/rc.d/S98v5boot` does, mark the
   job done, reboot.
 - **Phase 3 - the new system**: it boots with a pending-done job;
   `v5update status` shows it, the operator judges the health plane, then
@@ -78,12 +78,12 @@ end in a vendor-slot fallback.
   [usign](https://openwrt.org/docs/guide-user/security/signatures) (source
   pinned in [sources.lock](../../sources.lock) at the fork's own
   `package/system/usign` commit; built by
-  [usign_build.sh](../../tools/build/usign_build.sh), cross-static for the
+  `tools/build/usign_build.sh`, cross-static for the
   image and initramfs, host for the bundle tools). usign is the same tool
   OpenWrt's own upgrade path trusts, it is 7 self-contained C files with no
   dependencies, and it keeps this repo from growing its own crypto.
 - The **public** key is tracked at
-  [rootfs/etc/v5/keys/update.pub](../../rootfs/etc/v5/keys/update.pub) and
+  `rootfs/etc/v5/keys/update.pub` and
   baked into both the image and the update kernel's initramfs. The private
   key lives in `_local/keys/v5-update/` only (AGENTS invariant 4;
   [leak_check](../../tools/check/leak_check.py) gates it with everything else
@@ -110,7 +110,7 @@ it rewrites exactly the two files the box itself saved, verified by the same
 hashes recorded in the pending job before anything was written.
 
 Version order (enforced identically in
-[update_bundle.py](../../tools/build/update_bundle.py) and both device
+`tools/build/update_bundle.py` and both device
 scripts, tested both sides):
 `alpha.N < alpha.N.dev.M' for M' > M < alpha.N.dev.M < alpha.N+1` - a dev
 image is a pre-release of its own release number, per the AGENTS naming
@@ -178,13 +178,13 @@ userspace crypto API that would reach it was off.
 
 Three changes, none of which removes a check:
 
-1. **`v5sha256`** ([src/v5sha/v5sha.c](../../src/v5sha/v5sha.c)) asks the
+1. **`v5sha256`** (`src/v5sha/v5sha.c`) asks the
    kernel for the digest over AF_ALG, and `hash_extent` in both scripts
    prefers it. busybox's `sha256sum` stays as the fallback: a rootfs that
    predates the tool, and a kernel built without
    `CONFIG_CRYPTO_USER_API_HASH` (the tool exits 3 there), both keep the old
    path. That option is now in
-   [10-base.conf](../../configs/kernel/fragments/10-base.conf) - a missing
+   `configs/kernel/fragments/10-base.conf` - a missing
    accelerator makes an update slower, never failed.
    The protocol has one trap worth recording: algif_hash starts a **new**
    request for every `sendmsg` that arrives without `MSG_MORE`

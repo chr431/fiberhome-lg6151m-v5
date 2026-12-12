@@ -74,7 +74,7 @@ the page: the list cannot outrun the evidence it points at.
 | 6 | Update transport | FOTA push from the cloud; a pushed image replaces the local one | deploy.py: version registry, md5 pre-check, drift doctor | `shipped` symmetric A/B `v5update` (`v5.update.v2`, `deploy.py` default, ~75 s 1 soft reboot + `v5trial` auto-rollback; `--legacy-v1` kept for older images) | ▲ | ▲ | [ADR-0050](../adr/0050-dual-v5-ab-slots.md) c61 |
 | 7 | Anti-rollback | none | none; a version registry only | `shipped` a signed ledger floor: deploy refuses a version at or below it, commit raises it | ▲ | ▲ | [ADR-0025](../adr/0025-update-chain.md) c61 |
 | 8 | Image size budgets | p25 32 MiB, p26 128 MiB squashfs | the vendor rootfs plus a shell overlay | `shipped` p26 18,685,952 B on dev.4, p25 32 MiB signed, the 10 percent margin held | = | = | [config-matrix](config-matrix.md) c11 c12 |
-| 9 | Boot orchestration shape | 56 rc.d scripts, then the FiberHome rcS layer, then a 26-entry dependency DAG | zz_data_hook into rc.extend into v3_rc10, about 15 daemons | `shipped` 10 rc.d scripts and 16 supervised units, ordered by number, no DAG | ▼ | = | [S35lan](../../rootfs/etc/rc.d/S35lan) c13 |
+| 9 | Boot orchestration shape | 56 rc.d scripts, then the FiberHome rcS layer, then a 26-entry dependency DAG | zz_data_hook into rc.extend into v3_rc10, about 15 daemons | `shipped` 10 rc.d scripts and 16 supervised units, ordered by number, no DAG | ▼ | = | `rootfs/etc/rc.d/S35lan` c13 |
 
 ## 3. Kernel, drivers and firmware
 

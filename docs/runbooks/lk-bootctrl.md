@@ -1,7 +1,7 @@
 # LK Bootctrl Tool
 
 > **Dual-V5 context ([ADR-0050](../adr/0050-dual-v5-ab-slots.md)):** For normal
-> runtime slot switching on a booted V5 box, use [`v5slot`](../../rootfs/usr/sbin/v5slot)
+> runtime slot switching on a booted V5 box, use `rootfs/usr/sbin/v5slot`
 > (`v5slot switch a|b` / `v5update`) over SSH. `tools/devkit/lk_bootctrl.py` is
 > retained for LK raw-shell recovery when neither slot boots cleanly over SSH.
 > It writes only `p1` offset `2060..2069` and refuses raw `/dev/mmcblk0` and `p39`.

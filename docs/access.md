@@ -39,7 +39,7 @@ finding 5).
 The PC's wired NIC is **DHCP by default**: `dnsmasq` is the `br-lan` pool's
 server, so a wired NIC that takes a lease needs no host-side configuration at
 all. The pool, the leases and the gateway are one tracked model,
-[configs/net/dhcp.json](../configs/net/dhcp.json), rendered by `v5dhcp`;
+`configs/net/dhcp.json`, rendered by `v5dhcp`;
 before `alpha.27.dev.5` the server was BusyBox `udhcpd`, and the measurement
 below comes from that era. Measured 2026-11-13: the lease comes back as
 `192.168.9.156/24` with both resolvers, and it survives a device reboot
@@ -125,7 +125,7 @@ is *needed*, and it works: 8 minutes for a rootfs.
   Neither `rootfs/etc/dropbear/authorized_keys` nor `rootfs/root/.ssh/authorized_keys`
   carries baked SSH keys in git: operators place their own keys at
   `/data/v5/etc/authorized_keys` (or via the GUI **SSH access** page), and
-  [v5ssh-keys](../rootfs/usr/sbin/v5ssh-keys) (called by `S40ssh`) mounts a
+  `rootfs/usr/sbin/v5ssh-keys` (called by `S40ssh`) mounts a
   tmpfs over `/etc/dropbear` and root's `~/.ssh` and stages it into both before
   dropbear starts. For local `dev` builds, keys may be injected locally before
   packing; `prod` builds always strip both files (ADR-0058).

@@ -28,7 +28,7 @@ port of `br-lan`?*
 ports of one segment on `192.168.9.0/24`: no routing, no firewall hop - the
 shape in which every home router streams LAN-to-LAN.
 
-The firewall is `table inet v5` from [nft.json](../../configs/net/nft.json):
+The firewall is `table inet v5` from `configs/net/nft.json`:
 `forward` has `policy drop`, and its accepts name zone interfaces only -
 `iifname "br-lan" oifname "wwan0"`, the same for `eth1`, and the guest's two.
 No rule names a bridge port.
@@ -39,7 +39,7 @@ No rule names a bridge port.
    `net.bridge.bridge-nf-call-iptables` and `bridge-nf-call-ip6tables` both
    read `1` (`01-readonly-state.txt`). That is the default of a kernel built
    with `CONFIG_BRIDGE_NETFILTER=y`, which the g18 kernel is
-   ([20-net.conf](../../configs/kernel/fragments/20-net.conf)); nothing in
+   (`configs/kernel/fragments/20-net.conf`); nothing in
    the model or a boot script set the keys.
 2. **A bridged frame arrives under its port's name.** br_netfilter runs the
    IP hooks with the *bridge port* as the in and out device, so a laptop-to-
@@ -95,7 +95,7 @@ instrumented capture: no throughput, latency or discovery trace was taken.
 
 ## What changed
 
-- **The model owns the two keys.** [net.json](../../configs/net/net.json)
+- **The model owns the two keys.** `configs/net/net.json`
   `sysctls` gained `net.bridge.bridge-nf-call-iptables: 0` and
   `net.bridge.bridge-nf-call-ip6tables: 0`, so v5netd applies them at boot
   (S16netd) and re-applies them at every reconcile: a box whose LAN stopped
@@ -105,7 +105,7 @@ instrumented capture: no throughput, latency or discovery trace was taken.
   both keys read `0`, and `v5netd status` reports 6 sysctls with 0 drift
   and 0 failed (`16-verify-after-deploy.txt`).
 - **A zone's bridge is one segment, by test.**
-  [test_p3net.py](../../tests/unit/test_p3net.py) holds the shipped model to
+  `tests/unit/test_p3net.py` holds the shipped model to
   the two keys, and to the claim the ruleset rests on: no nft rule names a
   bridge port. The hygiene rule that keeps iptables out of the net model
   learned one exception, written out: the kernel's own name for the hook the
@@ -113,7 +113,7 @@ instrumented capture: no throughput, latency or discovery trace was taken.
 - **Guests may talk to each other.** The guest profile carried
   `ap_isolate=1` as "one of two walls", which isolated the guests among
   themselves as well. It is gone
-  ([hostapd-guest.conf](../../configs/wifi/hostapd-guest.conf)), by the
+  (`configs/wifi/hostapd-guest.conf`), by the
   Lead's decision of 2026-11-26: the one isolation the box keeps is the guest
   network against the main network, and both networks are connected inside
   ([ADR-0022](../adr/0022-guest-plane.md), amended the same day).

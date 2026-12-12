@@ -151,7 +151,7 @@ MSYS_NO_PATHCONV=1 python3 tools/devkit/lk_flash.py --yes --resume \
 ## Disposition & Follow-up
 
 - **Device**: no login, no writes.
-- **Follow-up items (1–4)** were subsequently resolved in [ADR-0051](../adr/0051-stock-v5-round-trip.md), [firmware.lock](../../firmware.lock), [`v5slot`](../../rootfs/usr/sbin/v5slot), and [stock-v5-round-trip](../runbooks/stock-v5-round-trip.md).
+- **Follow-up items (1–4)** were subsequently resolved in [ADR-0051](../adr/0051-stock-v5-round-trip.md), [firmware.lock](../../firmware.lock), `rootfs/usr/sbin/v5slot`, and [stock-v5-round-trip](../runbooks/stock-v5-round-trip.md).
 
 ## See Also
 

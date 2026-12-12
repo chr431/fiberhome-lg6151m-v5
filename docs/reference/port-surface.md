@@ -4,11 +4,11 @@
 > socket, with the bind address, the owning pid and the rule that admits it -
 > and the verdict against gate X01. It does **not** own the requirement: the X01
 > cell in [the roadmap](../roadmap.md) is the norm this page tests. It does not
-> own the rules either: [configs/net/nft.json](../../configs/net/nft.json) is the
-> firewall model and [configs/net/dhcp.json](../../configs/net/dhcp.json) is the
-> DHCP/DNS model, rendered by V5 source ([v5nft](../../src/v5nft/nftmodel.c),
-> [v5dhcp](../../src/v5dhcp)) and installed at boot by
-> [S35lan](../../rootfs/etc/rc.d/S35lan). It does not own the channels -
+> own the rules either: `configs/net/nft.json` is the
+> firewall model and `configs/net/dhcp.json` is the
+> DHCP/DNS model, rendered by V5 source (v5nft (`src/v5nft/nftmodel.c`),
+> `src/v5dhcp`) and installed at boot by
+> `rootfs/etc/rc.d/S35lan`. It does not own the channels -
 > [access.md](../access.md) is the access contract and links here for the
 > surface. Raw captures (one file per command):
 > (local workstation capture).
@@ -130,7 +130,7 @@ bound only there.
 Three facts about it, each separately evidenced:
 
 - **The table is the tracked model.** `/etc/v5/net/nft.json` on the box and
-  [configs/net/nft.json](../../configs/net/nft.json) in the tree hash the same
+  `configs/net/nft.json` in the tree hash the same
   (`31d05aa1...`, `sha256-device-models.txt`), and `v5nft status` reports
   `converged:true` with 0 rules missing, 0 extra and 0 policy changes
   (`v5nft-status.txt`) - so the rules above are what the tree says, not drift.
@@ -274,7 +274,7 @@ and the two loopbacks. The model admits `tcp dport 53` on `br-lan` and
 over it), and `dnsmasq` binds it wherever it binds UDP. **Owner of the
 decision:** the X01 cell in [the roadmap](../roadmap.md) (gate row X01, the
 security gate) and the model's service vocabulary in
-[nftmodel.c](../../src/v5nft/nftmodel.c) - not this page. The fix that keeps
+`src/v5nft/nftmodel.c` - not this page. The fix that keeps
 truth in one place is to add `tcp/53` to the X01 sentence, not to remove the
 rule; until the cell says so, this document records the divergence rather than
 hiding it.
@@ -316,7 +316,7 @@ core the host test drives through every answer `v5nft` can give -
 `diff.converged` true or false, table missing, no `nft` binary, an `error` body,
 a body with no `diff` at all, and an unparseable one), publishes
 `fact:fw.ruleset_ok`. The `fw.ruleset` row in
-[checks.tsv](../../configs/health/checks.tsv) judges it `eq:1` at L2/SEV2 with
+`configs/health/checks.tsv` judges it `eq:1` at L2/SEV2 with
 a 30 s staleness, so a daemon that dies reads *unknown* rather than *down* - a
 missing check is not the same failure as a drifted firewall, and the
 `service.v5fw` row owns the daemon. Drift and a missing table are re-applied
@@ -390,7 +390,7 @@ unbuilt because the daemon subsumes it:
 
 **Built (2026-11-18) and measured on the box (2026-11-19): `v5fw` +
 `fw.ruleset`.** A supervisor-owned daemon
-([v5fw.c](../../src/v5fw/v5fw.c), [fw_core.c](../../src/v5fw/fw_core.c)) runs
+(`src/v5fw/v5fw.c`, `src/v5fw/fw_core.c`) runs
 `v5nft status` on a 10 s cadence, publishes one fact, re-applies a drifted
 ruleset behind a 120 s / 3-per-hour budget, and is judged by a health row.
 Why a daemon rather than the sample columns: the schedule belongs where the
@@ -419,7 +419,7 @@ cannot converge cannot become a reload loop (evidence:
 **Not built: the listener-set audit.** A `port_audit` that parses the four
 `/proc` tables plus the fd scan, renders the running input chain, diffs both
 against the X01 rows above and against
-[configs/net/nft.json](../../configs/net/nft.json), and exits non-zero on an
+`configs/net/nft.json`, and exits non-zero on an
 unexpected listener. That is still the only shape that can gate a *release*
 on the listener set as well as on the chain, it is a new tool, and it needs a
 [TOOLS.tsv](../../tools/TOOLS.tsv) row, a host-only test and a fixture

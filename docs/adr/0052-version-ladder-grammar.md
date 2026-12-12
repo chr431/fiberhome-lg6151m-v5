@@ -18,8 +18,8 @@ Its grammar lives in three places, by design:
 
 | mirror | where | who refuses |
 |---|---|---|
-| `ver_key` (awk) | [rootfs/usr/sbin/v5update](../../rootfs/usr/sbin/v5update) | the box, after the push |
-| `parse_version` | [tools/build/update_bundle.py](../../tools/build/update_bundle.py) | the bundle build, before anything is signed |
+| `ver_key` (awk) | `rootfs/usr/sbin/v5update` | the box, after the push |
+| `parse_version` | `tools/build/update_bundle.py` | the bundle build, before anything is signed |
 | `ver_key` | [tools/devkit/deploy.py](../../tools/devkit/deploy.py) | the plan, before the push |
 
 All three accepted one shape only, `x.y.z-alpha.N[.dev.M]`. The first
@@ -39,7 +39,7 @@ and in no code.
    0 with it. So `alpha.99 < beta.1.dev.1 < beta.1 < rc.1 < 5.0.0`, a dev image
    sorts below its own number as before, and `5.0.0-rc.9 < 5.0.1-alpha.0`. The
    awk key is the fixed-width digit string it always was, compared as a string.
-3. **One table.** [tests/unit/test_version_ladder.py](../../tests/unit/test_version_ladder.py)
+3. **One table.** `tests/unit/test_version_ladder.py`
    cuts `ver_key` out of the script, runs it under the host sh on one table
    of accepted and refused names, and holds both Python parsers to the same
    keys and the same refusals. It also runs the script's own `verify` on a

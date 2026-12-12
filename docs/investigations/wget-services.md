@@ -23,7 +23,7 @@ built `allyesconfig`, and who else does it stop?
 `h->port = bb_lookup_std_port(P_HTTP, "tcp", 80)`, and the same for https,
 ftp and ftps. `bb_lookup_std_port` is `bb_lookup_port` whenever
 `CONFIG_FEATURE_ETC_SERVICES` is set, which `allyesconfig` sets:
-[full.fragment](../../configs/busybox/full.fragment) pins the deliberate
+`configs/busybox/full.fragment` pins the deliberate
 choices and does not turn it off. `bb_lookup_port` parses a number; when the
 text is not one it calls `getservbyname(port, protocol)`, and on a NULL answer
 it **dies** - `bb_error_msg_and_die("bad port '%s'", port)`. It never falls
@@ -59,12 +59,12 @@ Evidence: (local workstation capture).
 ## Conclusion
 
 - A missing database, not a broken binary: since P1 every image has shipped a
-  BusyBox that asks for one and no file to answer. [rootfs/etc/services](../../rootfs/etc/services)
+  BusyBox that asks for one and no file to answer. `rootfs/etc/services`
   is that file; the numbers are IANA's, checked line by line against the
   registry (63 entries, 0 problems), and the selection is this image's.
 - A new file reaches the layered image only by being named in
   `rootfs_release.overlay_files`, as `etc/passwd` and `rcS` are; the P1
-  from-scratch path copies the whole tree. [test_etc_services.py](../../tests/unit/test_etc_services.py)
+  from-scratch path copies the whole tree. `tests/unit/test_etc_services.py`
   parses the file the way libc does, checks the seven names BusyBox looks
   up, and runs `overlay_files` into a venue to see the file installed 0644.
 - Why not netbase's file: that package is GPL-2 and declares no exception
@@ -77,7 +77,7 @@ Evidence: (local workstation capture).
 1. **https is still dead in this BusyBox, for a second reason.** The fragment
    also sets `CONFIG_FEATURE_WGET_OPENSSL=y`, so for an https URL wget spawns
    `openssl s_client` as its TLS helper - and the image has no `openssl`
-   binary ([openssl_build.sh](../../tools/build/openssl_build.sh) builds the
+   binary (`tools/build/openssl_build.sh` builds the
    libraries with `no-apps`, on purpose). The helper child fails its exec and
    exits; the parent is meant to fall back to the internal TLS code
    (`if (fd < 0) { /* no openssl? try internal */ }`), but it does not: a

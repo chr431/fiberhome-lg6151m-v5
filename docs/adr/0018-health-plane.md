@@ -62,7 +62,7 @@ new daemon, no per-subsystem watchdog, no change to the boot order.
 ### 2. A check is data: `configs/health/checks.tsv`
 
 One row per check, installed to `/etc/v5/health/checks.tsv` the way the storage
-classes are installed from [classes.tsv](../../configs/storage/classes.tsv). A
+classes are installed from `configs/storage/classes.tsv`. A
 TSV with a `#` default header, so most rows stay short:
 
 | column | meaning | default |
@@ -181,7 +181,7 @@ either way; it never reads the channel.
 > enters down at SEV1 or SEV2, the judge writes one snapshot beside the
 > ledger: every task in D state with its kernel stack and wchan, and the tail
 > of the kernel ring (rule 7's ledger gains an attachment; one per two
-> minutes, six kept, [snapshot.h](../../src/v5health/snapshot.h)). The ring
+> minutes, six kept, `src/v5health/snapshot.h`). The ring
 > is `/dev/kmsg`, and rule 4 holds: the manifest hands it over with
 > `--kernel-ring`, the judge opens nothing it was not given, and that one
 > has no single opener and belongs to no component - the rule's reason is
@@ -269,7 +269,7 @@ is not an unstale one.)*
 ### 9. Coverage is a gate, not a promise
 
 `tools/check/healthcheck.py`, part of `make check`, verifies the registry the
-way [storagecheck.py](../../tools/check/storagecheck.py) verifies the storage
+way `tools/check/storagecheck.py` verifies the storage
 table: every `.svc` manifest has a row, every `restart:<service>` names a
 manifest that exists, ids are unique, `level` and `sev` come from the closed
 sets, `fact:`/`delta:` rows name a producer, and no row is missing

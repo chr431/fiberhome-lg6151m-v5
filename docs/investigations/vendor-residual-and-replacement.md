@@ -41,16 +41,16 @@ rebuilds the modem DSP, the WiFi MCU firmware or the bootloader; they are
 hashed in [firmware.lock](../../firmware.lock) and stay outside git by
 invariant 5. The WiFi firmware is not even vendor-specific: it is the official
 linux-firmware release, redistributable, listed in
-[p4-firmware-inventory.tsv](../../packages/p4-firmware-inventory.tsv).
+`packages/p4-firmware-inventory.tsv`.
 
 ### E2. What already is source-built
 
 | Path | Component | Provenance |
 |---|---|---|
 | both | kernel 6.18.44-v5 | [sources.lock](../../sources.lock) + six tracked patches |
-| WiFi | `mt7996e`, `mt76`, `mac80211` | kernel tree + [0001](../../patches/kernel/0001-mt76-mt7996-drop-global-beacon-gcd.patch), built by [wifi_module_build.py](../../tools/build/wifi_module_build.py) |
+| WiFi | `mt7996e`, `mt76`, `mac80211` | kernel tree + [0001](../../patches/kernel/0001-mt76-mt7996-drop-global-beacon-gcd.patch), built by `tools/build/wifi_module_build.py` |
 | WiFi | `hostapd` 2.12 | [sources.lock](../../sources.lock), static-pie, 5,248,752 B |
-| LAN | `nft` 1.1.7, `udhcpd`, `dropbear`, BusyBox | source pins and [nftables_build.sh](../../tools/build/nftables_build.sh) |
+| LAN | `nft` 1.1.7, `udhcpd`, `dropbear`, BusyBox | source pins and `tools/build/nftables_build.sh` |
 | Modem | CCCI, CCMNI, DPMAIF, MIPC codec, `v5modemd` | kernel tree + [src/libmipc](../../src/libmipc) |
 
 So "WiFi is source-built" is already true for everything except two userspace
@@ -147,7 +147,7 @@ including device iteration; it is not a commitment.
 
 | # | Replace | With | Effort | Risk | Blocker / next test |
 |---|---|---|---:|---|---|
-| 1 | `iw` + `libnl-tiny` (Tier B) | `v5wifid`: nl80211 `NEW_INTERFACE`/`SET_INTERFACE`/`DEL_INTERFACE`, reusing [v5netd/nl.c](../../src/v5netd/nl.c) | 3-5 d | low | none; the only dependency is the second AP netdev, already proven |
+| 1 | `iw` + `libnl-tiny` (Tier B) | `v5wifid`: nl80211 `NEW_INTERFACE`/`SET_INTERFACE`/`DEL_INTERFACE`, reusing v5netd/nl.c (`src/v5netd/nl.c`) | 3-5 d | low | none; the only dependency is the second AP netdev, already proven |
 | 2 | `nvram_daemon` | the existing [nvram_ready](../../src/lg6151m-modemd/nvram_ready.c) shim plus the four view mounts | 3-5 d | low | none; the process already exits at boot |
 | 3 | `ccci_rpcd_com` | `v5rpcd`: the three `op_id`s of E4, DRDI blob read from `md1img` | 2-4 wk | medium-high | needs the AMMS/DRDI framing; E5 supplies the pass/fail oracle |
 | 4 | `ccci_mdinit` | **done 2026-11-12**: `v5mdboot` sets the boot data, starts the MD, gates on the NVRAM marker, declares the image and owns `/dev/ccci_monitor` | done | medium | cold-boot proof pending; the kernel still gates `DO_START_MD` on `current->comm`, see [ccci-mdinit-behaviour](ccci-mdinit-behaviour.md) |

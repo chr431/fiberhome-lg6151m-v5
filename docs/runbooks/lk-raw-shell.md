@@ -285,7 +285,7 @@ changed.
 followed by `h` printed the full `sysrq: HELP :` list on COM6
 (`serial_cmd.py --break-ms 300 --break-key h`), so `MAGIC_SYSRQ_SERIAL` is built
 in and the emergency path exists on slot A. Until g18 it did not: the symbol was
-unset in [base-6.18.44.config](../../configs/kernel/base-6.18.44.config) and in
+unset in `configs/kernel/base-6.18.44.config` and in
 the kernel slot A ran, and the sentence this page carried since 11-14, "our base
 `6.18` keeps the symbol", was wrong
 ([kernel-config-audit](../investigations/kernel-config-audit-2026-11-24.md)).

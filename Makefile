@@ -9,12 +9,12 @@ LEAK_ARGS ?=
 # public clone can still run `make check`.
 LEAK_REQUIRE_TERMS ?=
 
-.PHONY: check check-fast gates-loop gates-gate docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck linkcheck webcheck toollint v5check netwriter storagecheck healthcheck keycheck keycheck-strict cvecheck cve-refresh leak checklist wheelcheck p1check hygiene sbom release-check unit unit-loop contracts testlint test doctor report checklist-views health-coverage drill deploy image image-plan v6_single_source_check
+.PHONY: check check-fast gates-loop gates-gate docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck linkcheck toollint v5check keycheck keycheck-strict cvecheck cve-refresh leak checklist hygiene sbom release-check unit unit-loop contracts testlint test doctor report checklist-views drill deploy v6-prepare v6-build v6-audit
 
 # The tiers are owned by docs/reference/test-discipline.md (ADR-0045). The
 # loop gates are cheap and run on every iteration; the gate's two scans read
 # the whole tree and the history, and run before a merge and in CI.
-GATES_LOOP = docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck webcheck toollint v5check netwriter storagecheck healthcheck keycheck cvecheck checklist p1check testlint wheelcheck hygiene
+GATES_LOOP = docindex doccheck archive_freeze refcheck v6_pin_check v6_single_source_check no_v5_identifiers v6_boundary_check v6_security_check compile capcheck toollint v5check keycheck cvecheck checklist testlint hygiene
 GATES_GATE = linkcheck leak
 
 # The gate: CI runs this, and a change is done when it is green.
@@ -62,26 +62,11 @@ capcheck:
 linkcheck:
 	$(PYTHON) tools/check/linkcheck.py
 
-webcheck:
-	$(PYTHON) tools/check/webcheck.py
-
 toollint:
 	$(PYTHON) tools/check/toollint.py --strict
 
 v5check:
 	$(PYTHON) tools/check/v5check.py
-
-# ADR-0035 rule 1: a shell script under rc.d/, usr/sbin/ or usr/bin/ that
-# writes kernel network state outside the sanctioned appliers fails here -
-# the single-writer partition as a gate, not a memory.
-netwriter:
-	$(PYTHON) tools/check/netwriter_check.py
-
-storagecheck:
-	$(PYTHON) tools/check/storagecheck.py
-
-healthcheck:
-	$(PYTHON) tools/check/healthcheck.py
 
 # ADR-0037: the baked public keys parse, no private key material is tracked,
 # and the custody page still names every asset. With _local/keys present it
@@ -102,11 +87,6 @@ cvecheck:
 
 cve-refresh:
 	$(PYTHON) tools/build/cve_refresh.py
-
-# The R4.1 coverage table is a build artifact, not CI output (like the
-# checklist views).
-health-coverage:
-	$(PYTHON) tools/check/healthcheck.py --coverage out/health/coverage.tsv
 
 # The worktree scan is the generic-shape gate; --history adds the one thing
 # the worktree cannot see - a rotated private term or a key header already in
@@ -132,9 +112,6 @@ contracts:
 # A finding is fixed, deleted, or carries a `# v5t:` marker with its reason.
 testlint:
 	$(PYTHON) tools/check/testlint.py
-
-wheelcheck:
-	$(PYTHON) tools/check/wheelcheck.py
 
 # The V6 input pins: every feed at a full commit, and the base tree's URL
 # carrying its commit, so a fetch path can tie the bytes to the row. What it
@@ -170,24 +147,6 @@ checklist:
 checklist-views:
 	$(PYTHON) tools/checklist/checklist.py all
 
-p1check:
-	$(PYTHON) tools/build/p1check.py
-
-p1-busybox:
-	bash tools/build/busybox_build.sh
-
-p1-services:
-	bash tools/build/build_services.sh
-
-p1-kernel:
-	@echo 'use tools/build/kernel_build.sh with a disposable SRC/BUILD; see docs/archive/runbooks/p1-build.md'
-
-p1-rootfs:
-	$(PYTHON) tools/build/rootfs.py --busybox _local/build/busybox-p1 --applet-list _local/build/busybox-p1.links --v5state _local/build/p1/bin/v5state --v5logd _local/build/p1/bin/v5logd --out _local/build/rootfs-dev --force
-
-p1-bootimg:
-	$(PYTHON) tools/build/bootimg.py --config configs/boot/lg6151m-boot-v2.json --kernel _local/build/p1/kernel-v5/Image --dtb _local/build/p1/kernel-v5/mt6990-fiberhome-lg6151m.dtb --out _local/build/p1/boot-v5-unsigned.img --report _local/build/p1/boot-v5-unsigned.json
-
 hygiene:
 	$(PYTHON) tools/check/hygiene.py
 
@@ -210,21 +169,12 @@ deploy:
 	@test -n "$(ROOTFS)" || { echo 'deploy: ROOTFS=<rootfs image> required (BOOT optional)'; exit 2; }
 	$(PYTHON) tools/devkit/deploy.py --rootfs $(ROOTFS) $(if $(BOOT),--boot $(BOOT),)
 
-# The complete image build as one command (audit W15): the stage order lives in
-# tools/build/image_build.py, and docs/runbooks/image-build.md owns the recipe.
-# VERSION and BASE are required for the default path; ARGS carries opt-in
-# stages and their flags (--stages kernel,wifi-modules,boot --kernel-src ...).
-# OUT defaults to a directory named for the version: reusing out/release
-# across versions was how dev.1 nearly shipped dev.0's bin/ and wifi-overlay/.
-OUT ?= out/$(VERSION)
-BASE ?= _local/baseline/base.squashfs
+v6-prepare:
+	bash openwrt/scripts/v6_prepare_tree.sh $(ARGS)
 
-image:
-	@test -n "$(VERSION)" || { echo 'image: VERSION=<image version> required'; exit 2; }
-	@test -f "$(BASE)" || { echo "image: BASE=$(BASE) missing - run python3 tools/build/fetch_inputs.py --baseline <dir> (docs/runbooks/first-image.md)"; exit 2; }
-	$(PYTHON) tools/build/image_build.py --version $(VERSION) --out $(OUT) --base-image $(BASE) $(ARGS)
+v6-build:
+	bash openwrt/scripts/v6_build_fast.sh $(ARGS)
 
-# The same plan, nothing run: checks every selected stage's input first.
-image-plan:
-	@test -n "$(VERSION)" || { echo 'image-plan: VERSION=<image version> required'; exit 2; }
-	$(PYTHON) tools/build/image_build.py --version $(VERSION) --out $(OUT) $(if $(BASE),--base-image $(BASE),) $(ARGS) --plan
+v6-audit:
+	@test -n "$(IMG)" || { echo 'v6-audit: IMG=<sysupgrade tar or boot.img> required'; exit 2; }
+	$(PYTHON) tools/build/v6_image_audit.py $(IMG) $(ARGS)

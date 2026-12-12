@@ -40,11 +40,11 @@ lives in a cabinet.
    never a `br-lan` member: no bridge, no forwarding, no masquerade, no DHCP
    server. The host side gets an APIPA address of its own and can reach the
    box, and nothing else.
-4. **One firewall zone.** [nft.json](../../configs/net/nft.json) gains
+4. **One firewall zone.** `configs/net/nft.json` gains
    `"usb"` - role `mgmt`, interface `usb0`, services `icmp` and `ssh`, no
    `forward_to`. Everything not named there stays default-drop.
 5. **Absent controller, absent behaviour.**
-   [S18usb](../../rootfs/etc/rc.d/S18usb) returns without creating anything when
+   `rootfs/etc/rc.d/S18usb` returns without creating anything when
    `/sys/class/udc` is empty, so an image whose kernel lacks the controller
    boots exactly as before. A host test holds that property.
 6. **Identity.** VID/PID `0x2c7c/0x7006` - the pair the vendor image uses on
@@ -115,11 +115,11 @@ connection use DHCP, Web UI, and 5G egress immediately.
 Decisions 3 and 4 are amended to **Scheme A (early-boot OOB + LAN bridge by
 default)**:
 
-1. **Early boot stays OOB.** [S18usb](../../rootfs/etc/rc.d/S18usb) continues to
+1. **Early boot stays OOB.** `rootfs/etc/rc.d/S18usb` continues to
    bind `usb0` early in boot at static `169.254.9.1/16` with no dependency on
    `br-lan` or `dnsmasq`.
 2. **Default-ON LAN bridging.** After `S35lan` establishes `br-lan`, DHCP, and
-   nft, it runs [v5usb-apply.sh](../../rootfs/usr/sbin/v5usb-apply.sh), which
+   nft, it runs `rootfs/usr/sbin/v5usb-apply.sh`, which
    reads `/data/v5/etc/usb.conf` (`lan_bridge=1` by default when absent). When
    `lan_bridge=1` and `br-lan` exists, it flushes `169.254.9.1/16` from `usb0`
    and enslaves `usb0` into `br-lan`, inheriting LAN DHCP, GUI, SSH, and 5G NAT

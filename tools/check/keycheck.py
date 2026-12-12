@@ -44,9 +44,8 @@ from pathlib import Path
 # all three.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import ROOT, TrackedSetRefused, tracked_files_or_refuse as git_tracked_files
-IMAGE = ROOT / "rootfs"
-USIGN_PUB = IMAGE / "etc/v5/keys/update.pub"
-AUTHORIZED = (IMAGE / "etc/dropbear/authorized_keys", IMAGE / "root/.ssh/authorized_keys")
+IMAGE = ROOT / "openwrt"
+USIGN_PUB = ROOT / "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub"
 CUSTODY_DOC = ROOT / "docs/reference/key-custody.md"
 
 LOCAL_KEYS = ROOT / "_local/keys"
@@ -60,7 +59,7 @@ ARCHIVE = ROOT / "_local/backup/v5_keys.7z"
 
 # Custody assets the documentation page must keep naming.
 REQUIRED_DOC_PATHS = (
-    "rootfs/etc/v5/keys/update.pub",
+    "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub",
     "docs/reference/release_allowed_signers",
     "_local/keys/v5-update/update.key",
     "_local/keys/release_ed25519",
@@ -228,9 +227,11 @@ def bake_report() -> dict:
     """Tier 1: everything a clean checkout can prove."""
     usign_bytes = parse_usign_public(USIGN_PUB.read_text(encoding="utf-8"))
     baked = []
-    for path in AUTHORIZED:
-        assert_no_baked_keys(path.read_text(encoding="utf-8"))
-        baked.append({"file": str(path.relative_to(ROOT)), "keys": 0, "comments": []})
+    if IMAGE.is_dir():
+        for path in sorted(IMAGE.rglob("authorized_keys")):
+            if path.is_file():
+                assert_no_baked_keys(path.read_text(encoding="utf-8"))
+                baked.append({"file": str(path.relative_to(ROOT)), "keys": 0, "comments": []})
     missing = doc_missing(CUSTODY_DOC.read_text(encoding="utf-8"))
     if missing:
         raise CheckError("key-custody.md no longer names: " + ", ".join(missing))
@@ -250,7 +251,7 @@ def local_report(strict: bool, usign_path: Path | None) -> dict:
     report: dict = {}
     if UPDATE_PUB.read_bytes() != USIGN_PUB.read_bytes():
         raise CheckError("_local/keys/v5-update/update.pub differs from the baked "
-                         "rootfs/etc/v5/keys/update.pub - the image trusts another key")
+                         "openwrt/feed/lg6151m-slot/files/etc/lg6151m/keys/update.pub")
 
     ssh_keygen = shutil.which("ssh-keygen")
     if ssh_keygen:

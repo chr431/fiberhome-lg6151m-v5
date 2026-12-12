@@ -168,9 +168,9 @@ def _pkg_config(args: list[str], pkg_config: list[str] | None = None) -> list[st
 
 def lua_headers(root: Path = ROOT, pkg_config: list[str] | None = None) -> list[str] | None:
     """The directories Lua 5.4's headers are in on this venue, or None when it
-    has no Lua (ADR-0054: the plugin host links Lua): the two places
-    tests/unit/c/lua_flags.sh looks - the tree's own build of the release
-    sources.lock pins, else the system's liblua5.4 as pkg-config names it. An
+    has no Lua (ADR-0054: the plugin host links Lua): the two places a C
+    runner looks - the tree's own build of the release sources.lock pins, else
+    the system's liblua5.4 as pkg-config names it. An
     own build without its headers is a Lua that names no directory."""
     host = root / "_local" / "build" / "lua" / "host"
     if (host / "liblua.a").is_file():
@@ -184,8 +184,7 @@ def lua_headers(root: Path = ROOT, pkg_config: list[str] | None = None) -> list[
 
 def openssl_flags(pkg_config: list[str] | None = None) -> list[str] | None:
     """Where OpenSSL's headers and libraries are on this venue - the system's,
-    as pkg-config names them for libssl-dev, the one place
-    tests/unit/c/openssl_flags.sh looks too: the uplink runner's broker links
+    as pkg-config names them for libssl-dev: the uplink runner's broker links
     it (ADR-0054), and a host test cannot link the tree's aarch64 sysroot.
     None when the venue has no OpenSSL."""
     return _pkg_config(["--cflags", "--libs", "openssl"], pkg_config)

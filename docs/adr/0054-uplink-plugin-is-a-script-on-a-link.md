@@ -36,7 +36,7 @@ Four facts decide what can replace it:
 
 - **The kernel can confine it.** The V5 base fragment enables user, pid and
   network namespaces, cgroups and seccomp filters
-  ([10-base.conf](../../configs/kernel/fragments/10-base.conf)).
+  (`configs/kernel/fragments/10-base.conf`).
 - **The image has no interpreter but ash, and no unprivileged account**:
   `passwd` holds `root` and `toor`. A BusyBox shell is the wrong host for a
   sandbox: with `FEATURE_SH_STANDALONE` every compiled-in applet runs by
