@@ -120,6 +120,7 @@ Start here:
 - [Time service policy (v5timed)](reference/time-service.md)
 - [V5 Parity Matrix (frozen baseline, 75 rows)](reference/V5_PARITY_MATRIX.md)
 - [V5 Reliability Contract](reference/reliability.md)
+- [V6 `luci.lg6151m` RPCD Handler Validation Audit](reference/v6-rpcd-audit.md)
 - [V6 Parity Matrix (version 0, derived from the V5 baseline)](reference/V6_PARITY_MATRIX.md)
 - [Vendor components and their replacement state](reference/vendor-components.md)
 - [What the gates can prove, and what they cannot](reference/gate-semantics.md)

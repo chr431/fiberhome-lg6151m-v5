@@ -186,3 +186,4 @@ test_v6_restore	loop	sh	4	-	lg6151m-restore (ADR-0061 decision 9 & 13): valid re
 test_v6_security_check	loop	-	4	-	tools/check/v6_security_check.py (ADR-0064 & ADR-0068): ACL, public DNS literals, baked shadow, TLS/cert rules, cookie/HSTS guards, and cleartext notice.
 test_v6_base_files	loop	sh	10	-	V6 base-files runtime tests (ADR-0064 & ADR-0068): forced HTTPS cert verification/sticky/disable, first-boot password gate & CGI, WiFi EEPROM, and USB apply.
 test_v6_hw_modem	loop	cc,sh	6	-	lg6151m-hw and lg6151m-modem V6 packages (ADR-0062, ADR-0064): modem stack compiles/links with -DLG_SINK_V6, lg6151m_5g.sh adds only modem DNS, modem-up passes --state-dir, and lg6151m-led maps CSQ.
+test_v6_modem_rpcd	loop	sh	4	-	luci-app-lg6151m and luci.lg6151m RPCD handler audit (ADR-0064 decisions 6, 8, 10): ACL parity, first-boot gate, input validation refusals across all 16 methods, and HTTP-safe browser API check.
