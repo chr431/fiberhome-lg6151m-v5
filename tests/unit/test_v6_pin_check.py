@@ -42,6 +42,24 @@ def feeds_text(packages: str = PACKAGES, luci: str = LUCI, routing: str = ROUTIN
     )
 
 
+TOOLCHAIN_DIR = "toolchain-aarch64_cortex-a55+neon-vfpv4_gcc-14.4.0_musl"
+TOOLCHAIN_VERSIONS = {
+    "v6-toolchain-dir": TOOLCHAIN_DIR,
+    "v6-gcc": "14.4.0",
+    "v6-binutils": "2.46.1",
+    "v6-musl": "1.2.6",
+}
+
+
+def toolchain_text(omit: str = "") -> str:
+    """A lock whose V6 identity rows are all present, or all but one."""
+    rows = {name: version for name, version in TOOLCHAIN_VERSIONS.items() if name != omit}
+    body = "".join("%s\t%s\tstaging_dir/%s\t-\tnote\n" % (name, version, TOOLCHAIN_DIR)
+                   for name, version in rows.items())
+    return ("name\tversion\tsource\tsha256\tnotes\n"
+            "ubuntu\t24.04.5 LTS\tWSL2 Ubuntu-24.04\t-\thost build environment\n" + body)
+
+
 def load_module():
     spec = importlib.util.spec_from_file_location(
         "v6_pin_check", ROOT / "tools" / "check" / "v6_pin_check.py")
@@ -54,13 +72,15 @@ class V6PinCheckTests(unittest.TestCase):
     def setUp(self) -> None:
         self.mod = load_module()
 
-    def venue(self, sources: str = SOURCES, feeds: str = feeds_text()) -> Path:
+    def venue(self, sources: str = SOURCES, feeds: str = feeds_text(),
+              toolchain: str = toolchain_text()) -> Path:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         (root / "openwrt").mkdir()
         (root / "sources.lock").write_text(sources, encoding="utf-8")
         (root / "openwrt" / "feeds.lock").write_text(feeds, encoding="utf-8")
+        (root / "toolchain.lock").write_text(toolchain, encoding="utf-8")
         return root
 
     def run_check(self, root: Path) -> tuple[str, int]:
@@ -147,6 +167,17 @@ class V6PinCheckTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("sources.lock: cannot read it", printed)
 
+        root = self.venue()
+        (root / "toolchain.lock").unlink()
+        printed, rc = self.run_check(root)
+        self.assertEqual(rc, 1)
+        self.assertIn("toolchain.lock: cannot read it", printed)
+
+        # A lock without the V6 identity is the ADR-0066 decision 2 refusal: the
+        # compiler's directory is a pin, and a pin nothing records is not one.
+        printed, rc = self.run_check(self.venue(toolchain=toolchain_text(omit="v6-gcc")))
+        self.assertEqual(rc, 1)
+        self.assertIn("no row v6-gcc", printed)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

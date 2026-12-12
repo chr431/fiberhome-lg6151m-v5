@@ -87,6 +87,12 @@
 11. **The toolchain lock is a table of names.** `toolchain.lock` rows 3 to 6
     carry no hashes and two rows still say "pin in P1". `v5check.py` checks
     the table's shape; nothing measures the compiler.
+    For V6 the compiler *is* measured: the base tree builds its own toolchain,
+    and `v6-toolchain-dir`, `v6-gcc`, `v6-binutils` and `v6-musl` record it from
+    the prepared tree (`tools/build/v6_toolchain_identity.py`, never typed by
+    hand), `v6_pin_check` refuses a lock without them, and
+    `v6_build_fast.sh --check-toolchain` compares the lock with the tree before
+    every build (ADR-0066 decision 2).
 12. **The generation procedure is not in the repository.** Each round wrote
     its own `_local/evidence/<date>-*/build_gNN.sh`. The P1 runbook's example
     names the base tree as `SRC` (section 3) and patches `$SRC` in place;
