@@ -18,7 +18,12 @@ REPO_ROOT="${LG_REPO_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)}"
 OWRT_DIR="${OWRT_DIR:-/root/v6-openwrt/openwrt}"
 export PATH="$OWRT_DIR/staging_dir/toolchain-aarch64_cortex-a55+neon-vfpv4_gcc-14.4.0_musl/bin:$OWRT_DIR/staging_dir/host/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 JOBS="${JOBS:-12}"
-STAGE_DIR="${STAGE_DIR:-$REPO_ROOT/_local/work/owrt-compat-test/v6-stage}"
+# ccache sits beside the tree, not inside it, so cleaning the tree does not
+# throw the cache away (v2.3 decision 2). The build reads it from the
+# environment; a caller may point CCACHE_DIR anywhere.
+CCACHE_DIR="${CCACHE_DIR:-$OWRT_DIR/../ccache}"
+export CCACHE_DIR
+STAGE_DIR="${STAGE_DIR:-$REPO_ROOT/_local/work/v6-stage}"
 MTK_DIR="${MTK_DIR:-$REPO_ROOT/_local/mtk}"
 LG_V6_VERSION="${LG_V6_VERSION:-6.0.0-alpha.1}"
 SIGN_KEY="${SIGN_KEY:-$REPO_ROOT/_local/keys/v5-update/update.key}"

@@ -1,8 +1,8 @@
 #!/bin/bash
 # The one entry point that creates or checks the V6 base tree.
 #
-#   v6_prepare_tree.sh --from-zero --dest <dir> [--archive <tarball>] [--feed <dir>]
-#   v6_prepare_tree.sh --verify --dest <dir>
+#   v6_prepare_tree.sh --from-zero [--dest <dir>] [--archive <tarball>] [--feed <dir>]
+#   v6_prepare_tree.sh --verify [--dest <dir>]
 #   v6_prepare_tree.sh --plan [--dest <dir>] [--archive <tarball>] [--feed <dir>]
 #
 # --from-zero refuses a destination that already exists. The base tree is
@@ -10,11 +10,20 @@
 # exclusion list, and changed only by the rows in openwrt/target/overlay.tsv.
 # --verify recomputes every derived file and refuses a difference. --plan
 # prints the same steps and touches nothing.
+#
+# --dest defaults to $OWRT_DIR, a native Linux path: a tree on a /mnt
+# (9p/drvfs) mount takes minutes longer per kernel target, so that destination
+# is refused unless --allow-drvfs is given (v2.3 decision 2).
 set -eu
 set -o pipefail
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)
+
+# Where the tree goes when --dest is not given: a native Linux filesystem by
+# default, because a 9p/drvfs mount makes every kernel target minutes slower
+# (v2.3 decision 2).
+OWRT_DIR=${OWRT_DIR:-/root/v6-openwrt/openwrt}
 
 MODE=""
 DEST=""
@@ -24,9 +33,10 @@ ROOT=""
 WORK=""
 DEST_CREATED=0
 OK=0
+ALLOW_DRVFS=0
 
 usage() {
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 fail() {
@@ -36,6 +46,18 @@ fail() {
 
 say() {
     echo "v6_prepare_tree: $*"
+}
+
+# The tree is built where the kernel build is fast: a destination under /mnt
+# is a 9p/drvfs mount, and a kernel target there takes minutes (v2.3
+# decision 2). The refusal names the three ways past it.
+refuse_slow_fs() {
+    case "$1" in
+        /mnt/*)
+            [ "$ALLOW_DRVFS" = 1 ] && return 0
+            fail "$1 is on a /mnt (9p/drvfs) mount: every kernel target takes minutes longer there, so pass --dest <native path>, set OWRT_DIR, or pass --allow-drvfs (v2.3 decision 2)"
+            ;;
+    esac
 }
 
 cleanup() {
@@ -62,12 +84,14 @@ while [ "$#" -gt 0 ]; do
         --archive) need_value "$1" "$#"; ARCHIVE=$2; shift 2 ;;
         --feed) need_value "$1" "$#"; FEED=$2; shift 2 ;;
         --root) need_value "$1" "$#"; ROOT=$2; shift 2 ;;
+        --allow-drvfs) ALLOW_DRVFS=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) fail "unknown argument: $1 (try --help)" ;;
     esac
 done
 
 [ -n "$MODE" ] || fail "choose --from-zero, --verify or --plan (try --help)"
+[ -n "$DEST" ] || DEST=$OWRT_DIR
 
 if [ -z "$ROOT" ]; then
     ROOT=$REPO_ROOT
@@ -484,11 +508,12 @@ PY
 
 from_zero() {
     local archive digest check_used
-    [ -n "$DEST" ] || fail "--from-zero needs --dest <dir>"
+    [ -n "$DEST" ] || fail "--from-zero needs --dest <dir> or OWRT_DIR"
     case "$DEST" in
         ""|"/"|".") fail "refusing a destination of '$DEST'" ;;
     esac
     DEST=$(realpath -m -- "$DEST")
+    refuse_slow_fs "$DEST"
     [ -e "$DEST" ] && fail "destination already exists: $DEST (refusing to patch it)"
 
     WORK=$(mktemp -d)
@@ -531,8 +556,9 @@ from_zero() {
 
 verify_tree() {
     local feed_case=base
-    [ -n "$DEST" ] || fail "--verify needs --dest <dir>"
+    [ -n "$DEST" ] || fail "--verify needs --dest <dir> or OWRT_DIR"
     DEST=$(realpath -m -- "$DEST")
+    refuse_slow_fs "$DEST"
     [ -d "$DEST" ] || fail "destination does not exist: $DEST"
     WORK=$(mktemp -d)
 
@@ -563,7 +589,7 @@ verify_tree() {
 
 plan() {
     local path kind source reason name url commit
-    say "plan: base tree $BASE_ROW $BASE_REF -> ${DEST:-<dest>}"
+    say "plan: base tree $BASE_ROW $BASE_REF -> $DEST"
     say "plan: verify the archive by the custodied sha256 when its digest matches $BASE_SHA, otherwise by the pax comment and git tree $TREE_ID"
     say "plan: unpack one top-level directory with --strip-components=1"
     say "plan: remove: lg6851f_sign_tool/, private-key.pem, public-key.pem, directories named *成功包*"

@@ -69,7 +69,7 @@ test_v5check_tags	gate	-	2	docs	Charter 5.3 needs to see both signature shapes, 
 test_release	gate	-	8	-	Charter 5.3 end to end in a throwaway repository: the manifest directory, the refusals, and a signed tag both halves of the gate accept.
 test_refcheck	loop	-	6	docs	tools/check/refcheck.py - a path named outside docs/ that is gone is refused with file and line, the two release/5.0 exceptions are not judged, and a tree git cannot list is refused.
 test_v5modemd_c	loop	cc	2	-	Host unit test for v5modemd: the supervised-redial decision.
-test_v5t	loop	git	7	docs	v5t and the runner: a module without a tier is refused, a skip needs a need, a budget bites on the workstation and is only reported where the run says so (CI judges no wall time); the Windows hand-off reads a talkative stderr while it reads stdout and keeps every line but the launcher's notice
+test_v5t	loop	git	7	docs	v5t and the runner: a module without a tier is refused, a skip needs a need, a budget bites on the workstation and is only reported where the run says so (CI judges no wall time); the Windows hand-off reads a talkative stderr while it reads stdout and keeps every line but the launcher's notice; doctor names a _local/ directory the layout page does not register
 test_v5fan_c	loop	cc	2	-	v5fan: the fan ladder's decision - every level, the hysteresis, no reading, silent, the duties.
 test_v5fan_stage	gate	cc	8	-	v5fan with the real binary on a fake sysfs - the tach fan found by name, every duty read back, the two measured top levels, the boot speed back on a clean stop.
 test_verify_release	loop	-	2	-	tools/verify_release.py - the manifest signature and the artifact hashes; a tampered file, a tampered manifest and a missing signature are refused (ADR-0058).
@@ -82,7 +82,7 @@ test_v6_pin_check	loop	-	2	-	tools/check/v6_pin_check.py - a feed without a full
 test_v6_prepare_tree	loop	-	2	-	openwrt/scripts/v6_prepare_tree.sh - --plan lists the pin, the registry and the feeds and writes nothing; --from-zero refuses an existing destination.
 test_v6_single_source_check	loop	-	2	-	tools/check/v6_single_source_check.py - a file under openwrt/target with no row, or a row without a real source or reason, is refused.
 test_no_v5_identifiers	loop	-	2	-	tools/check/no_v5_identifiers.py - a v5-named file in openwrt/ or patches/, or a v5_ identifier in platform src/, is refused.
-test_v6_boundary_check	loop	-	2	-	tools/check/v6_boundary_check.py - V5/V6 service-plane coupling in platform src/ or sed/outside-whitelist reads in feed Makefiles are refused, and platform daemons link under -DLG_SINK_V6.
+test_v6_boundary_check	loop	-	2	-	tools/check/v6_boundary_check.py - V5/V6 service-plane coupling in platform src/, sed/outside-whitelist reads in feed Makefiles, and a spelled checkout name or workstation path in openwrt/ are refused, and platform daemons link under -DLG_SINK_V6.
 test_v6_upgrade	loop	sh	10	-	lg6151m-slot and lg6151m-upgrade (ADR-0061): bundle verify/apply refusals, commit, status, and post-commit rollback.
 test_v6_slot_gate	loop	sh	6	-	lg6151m-slot two-generation rootfs gate, lg6151m-boot-done, lg6151m-trial monotonic deadline, and 81_lg6151m_overlay per-slot isolation (ADR-0061).
 test_v6_restore	loop	sh	4	-	lg6151m-restore (ADR-0061 decision 9 & 13): valid restore normalization & one-shot marker, and refusals for traversal, absolute path, symlink, hardlink, device node, outside boundary, >16 MiB cap, wrong hash, and wrong slot/version.

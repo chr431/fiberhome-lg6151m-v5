@@ -5,6 +5,20 @@
 > registry of what a new session will find there and which tracked fact
 > owns each class. It records locations and owners, never values.
 
+## Two `_local/` roots
+
+The workspace root holds a `_local/` of its own, beside the checkout, and the
+two are not the same store:
+
+| Root | Holds | Why there |
+|---|---|---|
+| `<workspace>/_local/` | `secrets/` (the credential store every repository in the workspace reads), `toolchains/` (the downloads `sources.lock` pins), `legacy/`, `archive/`, `regression/`, `wslsetup/`, and the cross-repository `evidence/` and `investigations/` | outlives any one clone |
+| `<checkout>/_local/` | the table below: build output, prepared trees, the checkout's evidence, its signing keys, captured device state | a repository's own build state |
+
+A script names neither: it resolves the checkout from where it lives (the feed
+Makefiles from `$(TOPDIR)/feeds/lg6151m`) and the build tree from `OWRT_DIR`,
+because a spelled path is wrong the moment the clone is renamed.
+
 ## Registered locations
 
 | What | Where | The tracked fact that owns it |
@@ -21,6 +35,11 @@
 | Pinned source tarballs | `_local/sources/pins/` | [sources.lock](../../sources.lock) via `fetch_inputs.py --sources` |
 | Onboarding baseline (base rootfs, signed p25) | `_local/baseline/` | [build-inputs](build-inputs.md); installed from the signed `releases/baseline/<id>/manifest.json` |
 | Toolchains | `_local/toolchains/<name>` | [toolchain.lock](../../toolchain.lock) |
+| **V6 base tree** (the OpenWrt checkout the build compiles) | `$OWRT_DIR`, default `/root/v6-openwrt/openwrt` on the WSL filesystem | [v6_prepare_tree.sh](../../openwrt/scripts/v6_prepare_tree.sh) creates it from the pin and refuses a `/mnt` destination, where every kernel target takes minutes (v2.3 decision 2) |
+| **Build work trees and staging** | `_local/work/**`; the sysupgrade staging directory is `_local/work/v6-stage` | [v6_build_fast.sh](../../openwrt/scripts/v6_build_fast.sh) (`STAGE_DIR`, `CCACHE_DIR`); [v6_prepare_tree.sh](../../openwrt/scripts/v6_prepare_tree.sh) `--dest` for a tree kept outside WSL |
+| **Vendor signing material** | `_local/mtk/` (cert1 and cert2 blocks, the IMAGE key) | [build-inputs](build-inputs.md); read by `v6_build_fast.sh` as `MTK_DIR`, never committed or republished |
+| **Captured device state** | `_local/state/` (a running kernel config, `power-last.json`, `prod.cfg`) | cited by investigations; this page owns the location, the capture owns the content |
+| **Legal correspondence and frozen copies** | `_local/archive/` | this page: kept out of git, and neither evidence nor scratch |
 | Local firmware copies (staging) | `_local/firmware/` | [firmware.lock](../../firmware.lock) owns the *device* paths; local staging copies live only here |
 | Build output (host tests, images, sysroot) | `_local/build/**` | consumed by `make p1-*`, `make image` ([image-build](../runbooks/image-build.md)), `build_services.sh`, `rootfs_release.py`; `_local/build/p1-g<N>/boot-g<N>.img` is what `deploy.py` derives from flash-state |
 | Evidence | `_local/evidence/<date>-<topic>/` | AGENTS §4 rule 9; a raw log is never the deliverable |

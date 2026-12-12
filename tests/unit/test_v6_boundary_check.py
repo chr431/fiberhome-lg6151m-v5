@@ -45,18 +45,15 @@ class V6BoundaryCheckTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("v6_boundary_check: OK", res.stdout)
 
-    def test_refuses_v5_service_plane_coupling_in_platform_src(self) -> None:
-        (self.root / "src" / "lg6151m-fan" / "fan.c").write_text(
-            'const char *p = "/run/v5/state.sock";\n', encoding="utf-8"
-        )
+    def test_refuses_service_plane_coupling_in_either_direction(self) -> None:
+        """A platform source names neither the V5 plane it is leaving nor the V6
+        plane it will join (ADR-0062 decisions 2 and 3)."""
+        fan = self.root / "src" / "lg6151m-fan" / "fan.c"
+        fan.write_text('const char *p = "/run/v5/state.sock";\n', encoding="utf-8")
         res = self.run_gate()
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("V5 service-plane coupling '/run/v5'", res.stderr)
-
-    def test_refuses_runtime_v6_probe_in_platform_src(self) -> None:
-        (self.root / "src" / "lg6151m-fan" / "fan.c").write_text(
-            'const char *p = "/data/v6/logs";\n', encoding="utf-8"
-        )
+        fan.write_text('const char *p = "/data/v6/logs";\n', encoding="utf-8")
         res = self.run_gate()
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("runtime V6 service-plane probe '/data/v6'", res.stderr)
@@ -74,6 +71,22 @@ class V6BoundaryCheckTests(unittest.TestCase):
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("uses sed/$(SED)", res.stderr)
         self.assertIn("outside openwrt/platform-paths.txt", res.stderr)
+
+    def test_refuses_a_spelled_checkout_name_or_workstation_path(self) -> None:
+        """A path is an override with a default, never a constant: the feed
+        resolves its root from its src-link and the tree comes from OWRT_DIR
+        (ADR-0062 decision 5, v2.3 decision 2)."""
+        scripts = self.root / "openwrt" / "scripts"
+        scripts.mkdir()
+        build = scripts / "build.sh"
+        build.write_text("ROOT=/home/me/fiberhome-lg6151m-v5-public\n", encoding="utf-8")
+        res = self.run_gate()
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("names the checkout's directory", res.stderr)
+        build.write_text("TREE=/mnt/d/Repo/x/_local/work/v6-stage\n", encoding="utf-8")
+        res = self.run_gate()
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("hardcoded workstation path '/mnt/d/'", res.stderr)
 
     def test_platform_daemons_link_with_v6_sink_without_v5_backend(self) -> None:
         """Prove lg6151m-fan/hwmon/led/keyd link cleanly under -DLG_SINK_V6 + lg_sink_v6.c."""
