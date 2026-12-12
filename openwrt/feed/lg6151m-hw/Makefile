@@ -6,7 +6,16 @@ PKG_RELEASE:=1
 
 include $(INCLUDE_DIR)/package.mk
 
-LG_REPO_ROOT ?= $(TOPDIR)/../../fiberhome-lg6151m-v5-public
+# The checkout root is resolved from the feed's own link, never spelled: with
+# `src-link lg6151m <root>/openwrt/feed`, $(TOPDIR)/feeds/lg6151m is that
+# link, so the root is two levels above its target (ADR-0062 decision 5).
+# LG_REPO_ROOT in the environment still wins, for a caller that keeps the
+# tree somewhere else.
+LG_FEED_TARGET := $(realpath $(TOPDIR)/feeds/lg6151m)
+LG_REPO_ROOT ?= $(if $(LG_FEED_TARGET),$(abspath $(LG_FEED_TARGET)/../..))
+ifeq ($(strip $(LG_REPO_ROOT)),)
+$(error cannot resolve the checkout root: $(TOPDIR)/feeds/lg6151m is not this feed and LG_REPO_ROOT is unset)
+endif
 
 define Package/lg6151m-hw
   SECTION:=utils

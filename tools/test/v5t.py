@@ -508,6 +508,26 @@ def over_budget(wall: float, budget_name: str, args: argparse.Namespace) -> int:
 
 # ---------------------------------------------------------------- doctor
 
+# Untracked is not unregistered (AGENTS section 2): the layout page is the
+# registry of what a session finds under _local/ and which tracked fact owns
+# each class. A directory nobody wrote down is where a build output goes to be
+# forgotten, so doctor names it - the page is edited, never this check.
+LOCAL_LAYOUT = Path("docs") / "reference" / "local-layout.md"
+
+
+def unregistered_local_roots(root: Path) -> list[str]:
+    """Directories under _local/ that docs/reference/local-layout.md does not register."""
+    layout = root / LOCAL_LAYOUT
+    base = root / "_local"
+    if not layout.is_file() or not base.is_dir():
+        return []
+    registered: set[str] = set()
+    for line in layout.read_text(encoding="utf-8").splitlines():
+        for match in re.finditer(r"`_local/([A-Za-z0-9_.-]+)", line):
+            registered.add(match.group(1))
+    return sorted(p.name for p in base.iterdir() if p.is_dir() and p.name not in registered)
+
+
 def doctor() -> int:
     from _common import NEEDS, venue_needs
 
@@ -548,12 +568,19 @@ def doctor() -> int:
                         for n in r[2].split(",") if not have.get(n)})
         say("  %-9s   %s" % (tier, "skips what needs " + ", ".join(skips) if skips
                             else "fully provable"))
+    unregistered = unregistered_local_roots(root)
+    for name in unregistered:
+        say("  WARN       _local/%s is not registered in %s" % (name, LOCAL_LAYOUT.as_posix()))
     for problem in problems:
         say("  PROBLEM    " + problem)
     if problems:
         say("v5t doctor: FAIL")
         return 1
-    say("v5t doctor: OK - this venue proves every tier, to the needs above")
+    if unregistered:
+        say("v5t doctor: OK - this venue proves every tier, to the needs above; "
+            "%d _local/ directory(s) unregistered (see the WARN lines)" % len(unregistered))
+    else:
+        say("v5t doctor: OK - this venue proves every tier, to the needs above")
     return 0
 
 

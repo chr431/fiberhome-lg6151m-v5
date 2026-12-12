@@ -307,5 +307,25 @@ class HandOffTests(unittest.TestCase):
         self.assertIn(git_says, str(stopped.exception))
 
 
+class LocalLayoutTests(unittest.TestCase):
+    """_local/ is untracked, not unregistered: doctor names what the page omits."""
+
+    def test_a_directory_the_layout_page_does_not_register_is_named(self):
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-local-"))
+        self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        write(tmp / "docs" / "reference" / "local-layout.md",
+              "# layout\n\n| What | Where |\n|---|---|\n| Build output | `_local/build/**` |\n")
+        (tmp / "_local" / "build").mkdir(parents=True)
+        (tmp / "_local" / "scratch").mkdir()
+        write(tmp / "_local" / "flash-state.tsv", "slot\n")  # a file is not a directory
+        self.assertEqual(v5t.unregistered_local_roots(tmp), ["scratch"])
+
+    def test_a_tree_with_no_local_directory_registers_nothing(self):
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="v5t-local-"))
+        self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        write(tmp / "docs" / "reference" / "local-layout.md", "`_local/build/`\n")
+        self.assertEqual(v5t.unregistered_local_roots(tmp), [])
+
+
 if __name__ == "__main__":
     unittest.main()

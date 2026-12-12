@@ -42,7 +42,10 @@ bash openwrt/scripts/v6_prepare_tree.sh --verify --dest <dir>
 ```
 
 `--from-zero` refuses a destination that already exists; it never patches a
-tree. `--archive <tarball>` uses a local copy instead of downloading the pin.
+tree. `--dest` defaults to `$OWRT_DIR` (default `/root/v6-openwrt/openwrt`),
+and a destination under `/mnt` is refused unless `--allow-drvfs` is given: a
+9p/drvfs mount makes every kernel target take minutes (v2.3 decision 2).
+`--archive <tarball>` uses a local copy instead of downloading the pin.
 `--feed <dir>` mounts a local feed as `src-link lg6151m <dir>`; without it the
 tree holds the base and the upstream feeds only, and the script says so and
 `--verify` records it.

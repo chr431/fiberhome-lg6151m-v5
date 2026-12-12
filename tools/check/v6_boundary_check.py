@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Enforce V6 / platform-layer boundary rules (ADR-0062 decisions 2, 3, 4, 9).
 
-Checks three invariants:
+Checks four invariants:
 1. openwrt/interop-surface.tsv exists, has the five-column header, and every row
    is non-empty.
 2. Platform sources under openwrt/platform-paths.txt (excluding the two explicit
@@ -12,6 +12,9 @@ Checks three invariants:
    v5nft, v5webd, /run/v5, /data/v5, /etc/v5, /usr/sbin/v5*, v5reset).
 3. Any feed Makefile under openwrt/feed/ (when present) must not rewrite scripts
    with $(SED)/sed and must not read repo paths outside openwrt/platform-paths.txt.
+4. No file under openwrt/ spells the checkout's directory name or a workstation
+   path: the feed's root is resolved from its src-link and the build tree comes
+   from OWRT_DIR, so neither is written down (ADR-0062 decision 5).
 """
 from __future__ import annotations
 
@@ -43,6 +46,13 @@ FORBIDDEN_V5_PLANE_RE = re.compile(
 )
 SED_CALL_RE = re.compile(r"(?:\$\(SED\)|\bsed\b)")
 REPO_PATH_REF_RE = re.compile(r"\$\([A-Z0-9_]*ROOT\)/([A-Za-z0-9_./-]+)")
+
+
+# A path is an override with a default, never a constant (v2.3 decision 2): the
+# checkout is a directory the caller names, and the build tree lives on a
+# native Linux filesystem the caller chooses.
+REPO_DIR_NAME_RE = re.compile("fiberhome-lg6151m-v5-public")
+WORKSTATION_PATH_RE = re.compile(r"/mnt/[a-z]/|/Users/[^/ ]+/|_local/work/owrt-compat-test")
 
 
 def load_platform_paths(root: Path) -> list[str]:
@@ -175,12 +185,51 @@ def check_feed_makefiles(root: Path, platform: list[str]) -> list[str]:
     return findings
 
 
+def openwrt_files(root: Path) -> list[str]:
+    """Every file under openwrt/, from git when it can name them, else a walk."""
+    files = [name for name in tracked_files(root) if name.startswith("openwrt/")]
+    if files:
+        return files
+    base = root / "openwrt"
+    if not base.is_dir():
+        return []
+    return sorted(p.relative_to(root).as_posix() for p in base.rglob("*") if p.is_file())
+
+
+def check_spelled_paths(root: Path) -> list[str]:
+    """Refuse a file that writes down the checkout's name or a host path."""
+    findings: list[str] = []
+    for rel in openwrt_files(root):
+        path = root / rel
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if REPO_DIR_NAME_RE.search(line):
+                findings.append(
+                    f"{rel}:{lineno}: names the checkout's directory; resolve the "
+                    f"feed's root from its src-link instead (ADR-0062 decision 5)"
+                )
+                continue
+            m = WORKSTATION_PATH_RE.search(line)
+            if m:
+                findings.append(
+                    f"{rel}:{lineno}: hardcoded workstation path '{m.group(0)}'; a path "
+                    f"is an override with a default (v2.3 decision 2)"
+                )
+    return findings
+
+
 def check_tree(root: Path) -> list[str]:
     platform = load_platform_paths(root)
     findings: list[str] = []
     findings.extend(check_interop_registry(root))
     findings.extend(check_platform_sources(root, platform))
     findings.extend(check_feed_makefiles(root, platform))
+    findings.extend(check_spelled_paths(root))
     return findings
 
 
@@ -199,7 +248,8 @@ def main(argv: list[str] | None = None) -> int:
         if len(findings) > 30:
             sys.stderr.write(f"v6_boundary_check: ... and {len(findings) - 30} more\n")
         return 1
-    print("v6_boundary_check: OK (interop registry, platform decoupling, feed boundary)")
+    print("v6_boundary_check: OK (interop registry, platform decoupling, feed boundary,"
+          " no spelled paths)")
     return 0
 
 

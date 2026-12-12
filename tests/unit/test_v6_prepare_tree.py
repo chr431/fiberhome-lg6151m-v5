@@ -2,6 +2,7 @@
 """Unit tests for openwrt/scripts/v6_prepare_tree.sh's read-only modes."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -49,10 +50,12 @@ class V6PrepareTreeTests(unittest.TestCase):
         )
         (self.root / "feeddir").mkdir()
 
-    def run_script(self, *args: str) -> subprocess.CompletedProcess[str]:
+    def run_script(self, *args: str,
+                   env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["bash", str(SCRIPT), *args, "--root", str(self.root)],
             capture_output=True, text=True, timeout=20, cwd=str(ROOT),
+            env={**os.environ, **(env or {})},
         )
 
     def snapshot(self) -> list[str]:
@@ -83,6 +86,23 @@ class V6PrepareTreeTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("destination already exists", result.stderr)
         self.assertTrue(dest.is_dir())
+
+    def test_the_destination_defaults_to_owrt_dir(self) -> None:
+        """The tree is built where the caller says, and the default is a native
+        Linux path (v2.3 decision 2)."""
+        result = self.run_script("--plan", env={"OWRT_DIR": "/srv/v6-tree"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("-> /srv/v6-tree", result.stdout)
+
+    def test_a_mnt_destination_is_refused_unless_allowed(self) -> None:
+        """A tree on a 9p/drvfs mount makes every kernel target minutes slower."""
+        refused = self.run_script("--verify", "--dest", "/mnt/d/v6-tree")
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("9p/drvfs", refused.stderr)
+        allowed = self.run_script("--verify", "--dest", "/mnt/d/v6-tree", "--allow-drvfs")
+        self.assertNotEqual(allowed.returncode, 0)
+        self.assertNotIn("9p/drvfs", allowed.stderr)
+        self.assertIn("destination does not exist", allowed.stderr)
 
     def test_plan_refuses_a_lock_row_without_a_tree_note(self) -> None:
         (self.root / "sources.lock").write_text(
