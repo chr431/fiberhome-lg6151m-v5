@@ -26,3 +26,24 @@ both.
 A new patch inherits this licence and needs no per-file header. A patch that
 carries code under a different licence must say so in its own header and in
 this file; it may not be added under the blanket rule above.
+
+## What V6 carries, and what it does not (reconciled 2026-12-13)
+
+`patches/kernel/` is the kernel series and its only source: the rows in
+[openwrt/kernel/series.map](../openwrt/kernel/series.map) say where each patch
+goes. Two files here are not carried into the V6 tree, each for a measured
+reason (roadmap PR-4.4):
+
+- **`kernel/0001-mt76-mt7996-drop-global-beacon-gcd.patch` - not carried.** The
+  base tree's own `package/kernel/mt76/patches/999-mt7996-drop-global-beacon-gcd.patch`
+  is this patch with the `drivers/net/wireless/mediatek/mt76/` prefix stripped,
+  byte for byte (both sha256 `1792a9e4…`). Copying it into the tree would be a
+  second copy of a patch the pin already carries.
+- **`wifi/0001-mt76-mt7996-eeprom-source-log.patch` - retired.** It was applied by
+  `tools/build/wifi_module_build.py` to the V5 module tree; that builder went with
+  the V5 userspace. On V6 the driver is built by the kernel's mt76 package, whose
+  `999-mt7996-skip-cal-free-efuse-for-default-bin.patch` owns that decision path.
+  The two `dev_info` lines are diagnostics no V6 run asked for, so they are not
+  carried. The file stays tracked because
+  [p4-wifi.md](../docs/investigations/p4-wifi.md) links it as the record of what
+  the V5 module stack logged.

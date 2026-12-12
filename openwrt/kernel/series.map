@@ -7,7 +7,7 @@
 #   action     copy | copy-strip-prefix | drop | not-carried
 #   reason     why this authority has this disposition
 authority	target	action	reason
-patches/kernel/0001-mt76-mt7996-drop-global-beacon-gcd.patch	package/kernel/mt76/patches/999-mt7996-drop-global-beacon-gcd.patch	copy-strip-prefix	the mt76 package applies its own patches, which carry no drivers/net/wireless/mediatek/mt76/ prefix; patches/kernel/0001 is the authority
+patches/kernel/0001-mt76-mt7996-drop-global-beacon-gcd.patch	-	not-carried	the base tree's own package/kernel/mt76/patches/999-mt7996-drop-global-beacon-gcd.patch is this patch with the drivers/net/wireless/mediatek/mt76/ prefix stripped, byte for byte (sha256 1792a9e4..., measured 2026-12-13); a copy in the tree would be a second one
 patches/kernel/0002-spmi-mtk-pmif-mt6990.patch	target/linux/mediatek/patches-6.18/980-spmi-mtk-pmif-mt6990.patch	copy	board kernel patch carried under its V6 target number; patches/kernel/ is the single source (ADR-0062 decision 5)
 patches/kernel/0003-ccci-drdi-rf-set-idx.patch	target/linux/mediatek/patches-6.18/981-ccci-drdi-rf-set-idx.patch	copy	board kernel patch carried under its V6 target number; patches/kernel/ is the single source (ADR-0062 decision 5)
 patches/kernel/0004-ccci-dpmaif-deliver-without-ppe.patch	target/linux/mediatek/patches-6.18/982-ccci-dpmaif-deliver-without-ppe.patch	copy	board kernel patch carried under its V6 target number; patches/kernel/ is the single source (ADR-0062 decision 5)
